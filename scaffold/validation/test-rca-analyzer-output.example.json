@@ -1,0 +1,69 @@
+{
+  "status": "CONTINUE",
+  "iteration": 1,
+  "max_iterations": 3,
+  "classification": "FIXABLE",
+  "failure": {
+    "description": "The barred SCell candidate 1517115_3001_0001_11 was configured as an SCell for the UE during DL traffic, violating the expectation that barred cells are excluded from SCell selection.",
+    "evidence": [
+      {
+        "category": "OBSERVED",
+        "source": "LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+        "location": "2026-09-13T19:22:02.115 RRCReconfiguration",
+        "observation": "scellToAddModList contained the barred cell 1517115_3001_0001_11"
+      }
+    ]
+  },
+  "hypotheses": [
+    {
+      "id": "H1",
+      "description": "connModeUeAllowedToBarredCellType was not set to NONE, so the barred cell was still allowed as an SCell.",
+      "status": "CONFIRMED",
+      "evidence": [
+        {
+          "category": "CONFIRMED",
+          "source": "coder environment_state",
+          "location": "GNBCUCPFunction=1,UeMC=1,UeMCCellProfile=Default connModeUeAllowedToBarredCellType",
+          "observation": "value read as 1 (ALL) at failure time, not 3 (NONE) as the plan required"
+        }
+      ]
+    },
+    {
+      "id": "H2",
+      "description": "The gNB software ignores connModeUeAllowedToBarredCellType (feature defect).",
+      "status": "REJECTED",
+      "evidence": [
+        {
+          "category": "OBSERVED",
+          "source": "coder environment_state",
+          "location": "connModeUeAllowedToBarredCellType",
+          "observation": "attribute was never set to NONE, so SW behavior under NONE was not exercised — cannot attribute to a defect"
+        }
+      ]
+    }
+  ],
+  "root_cause": {
+    "description": "The test set-up did not apply connModeUeAllowedToBarredCellType=NONE on the node; with the attribute left at ALL, the barred cell remained a valid SCell candidate.",
+    "confidence": "HIGH",
+    "confirmed_hypothesis_id": "H1",
+    "originating_stage": "PLANNER",
+    "evidence": [
+      {
+        "category": "CONFIRMED",
+        "source": "coder environment_state",
+        "location": "connModeUeAllowedToBarredCellType",
+        "observation": "read as 1 (ALL) at failure time instead of 3 (NONE)"
+      }
+    ]
+  },
+  "fix_suggestions": [
+    {
+      "action": "Add/repair the step that sets GNBCUCPFunction=1,UeMC=1,UeMCCellProfile=Default connModeUeAllowedToBarredCellType 3 (NONE) and verify with a live get before traffic.",
+      "reason": "Root cause H1: the attribute was left at ALL, so barring was not enforced for SCell selection.",
+      "expected_effect": "Barred cell 1517115_3001_0001_11 is excluded from scellToAddModList; traffic stays on the PCell.",
+      "risk": "LOW",
+      "references": "H1"
+    }
+  ],
+  "notes": "Example RCA. FIXABLE config gap; not a feature bug because the NONE condition was never actually established."
+}

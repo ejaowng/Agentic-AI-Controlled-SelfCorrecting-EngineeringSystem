@@ -1,0 +1,141 @@
+{
+  "status": "CONTINUE",
+  "iteration": 1,
+  "execution": {
+    "started": "2026-09-13T19:20:00-05:00",
+    "completed": "2026-09-13T19:32:40-05:00",
+    "steps_executed": 6,
+    "steps": [
+      {
+        "step_id": "0.1",
+        "planned": true,
+        "executed": true,
+        "execution_status": "SUCCESS",
+        "evidence_ref": "ev-0.1",
+        "command": "moshell <node> < lt_all.mos"
+      },
+      {
+        "step_id": "0.2",
+        "planned": true,
+        "executed": true,
+        "execution_status": "SUCCESS",
+        "evidence_ref": "ev-0.2",
+        "command": "get NRCellDU=.*0001_10 administrativeState"
+      },
+      {
+        "step_id": "1.2",
+        "planned": true,
+        "executed": true,
+        "execution_status": "SUCCESS",
+        "evidence_ref": "ev-1.2",
+        "command": "LOCK/set configuredMaxTxPower 100/UNLOCK"
+      },
+      {
+        "step_id": "2.1",
+        "planned": true,
+        "executed": true,
+        "execution_status": "SUCCESS",
+        "evidence_ref": "ev-2.1",
+        "command": "set NRCellDU=.*0001_11 cellBarred 0"
+      },
+      {
+        "step_id": "2.2",
+        "planned": true,
+        "executed": true,
+        "execution_status": "SUCCESS",
+        "evidence_ref": "ev-2.2",
+        "command": "set connModeUeAllowedToBarredCellType 3"
+      },
+      {
+        "step_id": "3.5",
+        "planned": true,
+        "executed": true,
+        "execution_status": "SUCCESS",
+        "evidence_ref": "ev-3.5",
+        "command": "iperf3 -c 10.109.0.226 -p 9006 -t 240 -i 1 -R"
+      }
+    ]
+  },
+  "environment_changes": [
+    {
+      "mo_name": "NRSectorCarrier=27",
+      "attribute": "configuredMaxTxPower",
+      "before": "500",
+      "after": "100",
+      "step_id": "1.2",
+      "rollback_planned": true
+    },
+    {
+      "mo_name": "NRCellDU",
+      "attribute": "cellBarred",
+      "before": "1",
+      "after": "0",
+      "step_id": "2.1",
+      "rollback_planned": true
+    },
+    {
+      "mo_name": "GNBCUCPFunction=1,UeMC=1,UeMCCellProfile=Default",
+      "attribute": "connModeUeAllowedToBarredCellType",
+      "before": "0",
+      "after": "3",
+      "step_id": "2.2",
+      "rollback_planned": true
+    }
+  ],
+  "logs": [
+    {
+      "path": "validation/test-coder-output-schema.json",
+      "generated": true,
+      "size_bytes": 4096
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "validation/validate_test_coder.py",
+      "type": "python_script"
+    },
+    {
+      "path": "validation/test-coder-input.example.json",
+      "type": "other"
+    }
+  ],
+  "execution_evidence": [
+    {
+      "id": "ev-0.1",
+      "step_id": "0.1",
+      "command": "moshell <node> < lt_all.mos",
+      "output_excerpt": "Total: 1423 MOs"
+    },
+    {
+      "id": "ev-0.2",
+      "step_id": "0.2",
+      "command": "get NRCellDU=.*0001_10 administrativeState",
+      "output_excerpt": "administrativeState UNLOCKED"
+    },
+    {
+      "id": "ev-1.2",
+      "step_id": "1.2",
+      "command": "get NRSectorCarrier=27 configuredMaxTxPower",
+      "output_excerpt": "configuredMaxTxPower 100"
+    },
+    {
+      "id": "ev-2.1",
+      "step_id": "2.1",
+      "command": "get NRCellDU=.*0001_11 cellBarred",
+      "output_excerpt": "cellBarred 0 (BARRED)"
+    },
+    {
+      "id": "ev-2.2",
+      "step_id": "2.2",
+      "command": "get ... connModeUeAllowedToBarredCellType",
+      "output_excerpt": "connModeUeAllowedToBarredCellType 3 (NONE)"
+    },
+    {
+      "id": "ev-3.5",
+      "step_id": "3.5",
+      "command": "iperf3 -c 10.109.0.226 -p 9006 -t 240 -i 1 -R",
+      "output_excerpt": "[SUM] 0-240 sec  ... Mbits/sec receiver"
+    }
+  ],
+  "notes": "Example output. logs/artifacts point at existing files only so the example passes on-disk checks; a real run points at results/ trace + scripts."
+}

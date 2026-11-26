@@ -1,0 +1,5 @@
+{
+  "current_milestone_index": 2,
+  "milestones": ["M1", "M2", "M3", "M4", "M5"],
+  "completed": ["M1", "M2"]
+}

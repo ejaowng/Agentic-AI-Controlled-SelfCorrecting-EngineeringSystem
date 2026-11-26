@@ -1,0 +1,63 @@
+mon-
+
+
+mon
+ts default 1 off  1
+#Initial Generic Debug Plan
+ts e 1 SCH_227_draPdcch com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_244_draCellSetup com_ericsson_nrbb_fr1_sched
+#Pdsch
+ts e 1 SCH_75_pdschFailedAllocReq com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_500_draPdschStage1 com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_501_draPdschStage2 com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_73_dlUePdschSucc com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_11_dlUeCcHpFeedback com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_12_dlUeCsiReport com_ericsson_nrbb_fr1_sched
+#PUSCH
+ts e 1 SCH_27_ulUeLongBsrRep com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_28_ulUeShortBsrRep com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_31_puschSuccAlloc com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_26_ulUeL1PuschResult com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_22_pucchSr com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_20_ulPuschMsgBuild com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_390_draPuschIcc com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_391_draPuschIccSuccessMuMimo com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_393_draPuschIccFailure com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_452_ulSuMimoUePortLayerSwitch com_ericsson_nrbb_fr1_sched 
+ts e 1 SCH_83_draCellSumm com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_10_bbValidationTtiSumm com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_70_pdschCellSchedSumm com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_442_triggerSrsAllocation com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_444_triggerSrsRemove com_ericsson_nrbb_fr1_sched
+ts e 1 SCH_416_srs_ue_config com_ericsson_nrbb_fr1_sched
+ts e 1 * com_ericsson_nrbb_fr1_sched --logll=TRACE_ERR
+ts e 1 * com_ericsson_nrbb_fr1_sched --logll=TRACE_WARNING
+ts e 1 * com_ericsson_nrbb_fr1_bbcrpc_ue --logll=TRACE_WARNING
+ts e 1 * com_ericsson_nrbb_fr1_bbcrpc --logll=TRACE_WARNING
+ts e 1 * com_ericsson_nrbb_fr1_bbcrpc_ccch --logll=TRACE_WARNING
+ts e 1 * com_ericsson_nrbb_fr1_bbcrpc_common --logll=TRACE_WARNING
+ts e 1 * com_ericsson_nrbb_rlcam_rx --logll=TRACE_WARNING
+ts e 1 * com_ericsson_nrbb_rlcam_tx --logll=TRACE_WARNING
+ts e 1 * com_ericsson_nrbb_mac_rx --logll=TRACE_WARNING
+ts e 1 * com_ericsson_nrbb_mac_tx --logll=TRACE_WARNING
+ 
+#DLCA Enable only for DLCA Problem
+ts e 1 DLCAC_3_extCaPucchRel com_ericsson_nrbb_fr1_sched_ca
+ts e 1 DLCAC_5_draExtPdsch   com_ericsson_nrbb_fr1_sched_ca
+ts e 1 DLCAC_10_recHarqFb com_ericsson_nrbb_fr1_sched_ca
+ts e 1 DLCAS_11_recE5lHarqFb com_ericsson_nrbb_fr1_sched_ca
+ts e 1 CA_14_caScellActDeact com_ericsson_nrbb_fr1_sched_ca
+ts e 1 CA_15_caScellActDeactSumm com_ericsson_nrbb_fr1_sched_ca
+ts e 1 DLCAC_16_pucchResultEmpty com_ericsson_nrbb_fr1_sched_ca
+ts e 1 DLCAC_17_pucchResult com_ericsson_nrbb_fr1_sched_ca
+ts e 1 DLCAC_20_sendE5lPucchResInd com_ericsson_nrbb_fr1_sched_ca
+ts e 1 DLCAC_22_recCellFcData com_ericsson_nrbb_fr1_sched_ca
+ts e 1 DLCAC_30_setTunnelStatus com_ericsson_nrbb_fr1_sched_ca
+ts e 1 CA_32_ccCaStateChange com_ericsson_nrbb_fr1_sched_ca
+ts e 1 DLCAS_35_recE5CaPucchResInd com_ericsson_nrbb_fr1_sched_ca
+ts e 1 DLCAS_42_sendPucchRsltInd com_ericsson_nrbb_fr1_sched_ca
+ 
+mon?
+
+l $moncommand > LOG_TRACE_01_$nodename_RAC_TEST12_10.log &
+

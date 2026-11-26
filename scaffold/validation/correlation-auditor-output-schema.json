@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "correlation-auditor-output-schema",
+  "title": "Outcome Correlation & Calibration Auditor Output (V5.0)",
+  "description": "Output of the Outcome Correlation & Calibration Auditor. It runs OFFLINE / post-run, OUTSIDE the critical execution path, after a mission has a human/trusted ground-truth outcome. It measures workflow performance against actual outcomes (precision/recall/F1/false-pass-rate/false-fail-rate/calibration) and detects drift against a baseline. HARD RULE: it NEVER rewrites an individual test's feature verdict. A poor historical precision raises a DRIFT ALERT / increases monitoring; it does not flip a live result. false_pass_rate (FP-PASS / all actual FAIL) is the safety-critical metric.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["window", "sample_size", "classification", "drift"],
+  "properties": {
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "runs"],
+      "properties": {
+        "description": { "type": "string", "minLength": 3, "description": "e.g. 'last 20 ground-truth-labelled runs'." },
+        "runs":        { "type": "integer", "minimum": 0 }
+      }
+    },
+    "sample_size": { "type": "integer", "minimum": 0 },
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tp", "tn", "fp", "fn", "precision", "recall", "f1", "accuracy", "false_pass_rate", "false_fail_rate"],
+      "description": "PASS is the positive class. false_pass_rate = fp / (all actual FAIL).",
+      "properties": {
+        "tp": { "type": "integer", "minimum": 0 },
+        "tn": { "type": "integer", "minimum": 0 },
+        "fp": { "type": "integer", "minimum": 0 },
+        "fn": { "type": "integer", "minimum": 0 },
+        "precision":       { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "recall":          { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "f1":              { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "accuracy":        { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "false_pass_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "false_fail_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+      }
+    },
+    "calibration": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "ece":         { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "brier_score": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "reliability_bins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["bin", "avg_confidence", "actual_accuracy", "count"],
+            "properties": {
+              "bin":             { "type": "string" },
+              "avg_confidence":  { "type": "number", "minimum": 0, "maximum": 1 },
+              "actual_accuracy": { "type": "number", "minimum": 0, "maximum": 1 },
+              "count":           { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "distributions": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "semantic_score_mean":     { "type": ["number", "null"] },
+        "confidence_mean":         { "type": ["number", "null"] },
+        "evaluator_failure_rate":  { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+      }
+    },
+    "drift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "metrics_compared"],
+      "description": "Comparison of the current window against baseline-metrics.json. status=ALERT raises monitoring / requires review; it NEVER flips a feature verdict.",
+      "properties": {
+        "status": { "type": "string", "enum": ["OK", "ALERT", "INSUFFICIENT_DATA"] },
+        "metrics_compared": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["metric", "current", "baseline", "drifted"],
+            "properties": {
+              "metric":   { "type": "string" },
+              "current":  { "type": ["number", "null"] },
+              "baseline": { "type": ["number", "null"] },
+              "drifted":  { "type": "boolean" }
+            }
+          }
+        },
+        "reasons": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "computed_at": { "type": ["string", "null"] },
+    "notes": { "type": "string" }
+  }
+}

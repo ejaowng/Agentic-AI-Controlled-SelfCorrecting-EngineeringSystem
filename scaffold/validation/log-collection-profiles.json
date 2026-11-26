@@ -1,0 +1,86 @@
+{
+  "$schema_note": "Catalog of reusable, cross-feature log-collection procedures. The Feature Author selects a profile by test type and renders its ordered steps verbatim into feature.md's '## Logging Sequence' section. validate_feature_author.py enforces that the rendered section contains this profile's mandatory ordered phrases (the [logging] gate). FEATURE-INDEPENDENT: contains no feature-specific MO/cell names. The default profile is RCA_CALL_FLOW.",
+  "default_profile": "RCA_CALL_FLOW",
+  "match_rule": "case_insensitive_substring_in_order",
+  "profiles": {
+    "RCA_CALL_FLOW": {
+      "title": "RCA call-flow trace (full attach + traffic window)",
+      "use_when": "Default for most test cases: any call-flow / signalling / mobility / SCell-selection check where the trace must capture the whole attach and traffic window.",
+      "summary": "Mandatory ordering around attach and traffic: stop any existing log session, set UE airplane mode ON, start the moshell trace log, set UE airplane mode OFF (UE re-attaches), run the DL traffic, stop the log. The trace must be running across the whole attach + traffic window so the decision under test is captured.",
+      "ordered_steps": [
+        "stop any existing log session",
+        "set UE airplane mode ON",
+        "start the moshell trace log",
+        "set UE airplane mode OFF",
+        "run the DL traffic",
+        "stop the log"
+      ],
+      "required_phrases_in_order": [
+        "stop any existing log session",
+        "airplane mode ON",
+        "start the moshell trace log",
+        "airplane mode OFF",
+        "traffic",
+        "stop the log"
+      ],
+      "required_phrases_unordered": [
+        "across the whole attach + traffic window"
+      ]
+    },
+    "THROUGHPUT_SHORT": {
+      "title": "Throughput short-window trace (log before attach, stop ~30s after traffic stabilizes)",
+      "use_when": "Throughput / Tput tests: start the trace BEFORE the UE attaches so attach and traffic startup are captured, then stop the trace shortly after the traffic stabilizes while PM-counter sampling and traffic continue — a short window to keep the log size manageable.",
+      "max_trace_seconds_after_traffic": 30,
+      "$max_trace_seconds_after_traffic_note": "OPTIONAL hard maximum (seconds) for moshell trace collection measured from ACTUAL DL traffic start (T0). When present, the trace-stop watchdog (skills/trace_stop_watchdog.py), armed automatically by the traffic-launch step, stops ONLY the trace no later than T0 + this value (to the extent the stop tool supports, less a conservative margin). PM-counter sampling and DL traffic continue independently. Profiles WITHOUT this key keep their existing behavior (no watchdog, Coder-driven stop).",
+      "summary": "Mandatory ordering: stop any existing log session, start the moshell trace log BEFORE the UE attaches, wait for trace initialization to complete, then set UE airplane mode ON then OFF so the UE attaches, start the DL traffic and the PM-counter sampling, wait for the traffic to stabilize (approximately 30 seconds after traffic start), then stop the log. The trace is running before attach so the attach and traffic startup are captured; PM-counter sampling and the DL traffic continue independently after the log stops, for the configured PM measurement duration.",
+      "ordered_steps": [
+        "stop any existing log session",
+        "start the moshell trace log",
+        "wait for trace initialization to complete",
+        "set UE airplane mode ON",
+        "set UE airplane mode OFF",
+        "start the DL traffic and the PM-counter sampling",
+        "wait for the traffic to stabilize (approximately 30 seconds after traffic start)",
+        "stop the log",
+        "keep the DL traffic and PM-counter sampling running until the configured PM measurement duration is complete"
+      ],
+      "required_phrases_in_order": [
+        "stop any existing log session",
+        "start the moshell trace log",
+        "trace initialization",
+        "airplane mode ON",
+        "airplane mode OFF",
+        "traffic",
+        "stabilize",
+        "30 seconds",
+        "stop the log",
+        "PM-counter sampling"
+      ],
+      "required_phrases_unordered": [
+        "keep the log size manageable",
+        "before the UE attaches",
+        "continue"
+      ]
+    },
+    "SCHEDULER_SHORT": {
+      "title": "Generic scheduler-log trace (scheduler activity + traffic window; attach not captured)",
+      "use_when": "Scheduler-based features whose evidence lives in the scheduler/CA trace modality: start the scheduler trace, run the DL traffic, and collect a scheduler-activity window aligned to traffic. Attach call-flow is NOT required by this modality (the feature's own behaviour evidence, e.g. CA/2CC, is still required by the plan + analyzer output coverage).",
+      "summary": "Mandatory ordering around traffic for a scheduler trace: stop any existing log session, start the moshell scheduler trace log, run the DL traffic, stop the log. The trace must be running across the whole traffic window so the scheduler activity under test is captured. Attach capture is NOT expected for this modality.",
+      "ordered_steps": [
+        "stop any existing log session",
+        "start the moshell scheduler trace log",
+        "run the DL traffic",
+        "stop the log"
+      ],
+      "required_phrases_in_order": [
+        "stop any existing log session",
+        "start the moshell scheduler trace log",
+        "traffic",
+        "stop the log"
+      ],
+      "required_phrases_unordered": [
+        "across the whole traffic window"
+      ]
+    }
+  }
+}

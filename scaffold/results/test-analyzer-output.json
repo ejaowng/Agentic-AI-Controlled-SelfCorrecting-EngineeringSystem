@@ -1,0 +1,42 @@
+{
+  "status": "PASS",
+  "verdict": "PASS",
+  "iteration": 1,
+  "log_reference": "LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+  "claims": [
+    {
+      "claim": "Barred target cell 1517115_3001_0001_11 was not configured as SCell for the UE",
+      "result": true,
+      "mandatory": true,
+      "evidence": [
+        {
+          "source": "LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+          "location": "2026-09-13T19:22:02.115 RRCReconfiguration",
+          "observation": "scellToAddModList=[] with note barred_cell_excluded; barred cell absent from SCell config"
+        },
+        {
+          "source": "LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+          "location": "2026-09-13T19:22:02.003 sCellCandidateList",
+          "observation": "candidate 1517115_3001_0001_11 flagged barred and not promoted to SCell"
+        }
+      ]
+    },
+    {
+      "claim": "All DL traffic remained on PCell 1517115_3001_0001_10 with no traffic on the barred SCell",
+      "result": true,
+      "mandatory": true,
+      "evidence": [
+        {
+          "source": "LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+          "location": "2026-09-13T19:24:30 PM counters",
+          "observation": "pmMacVolDlSCell(...0001_11)=0 while pmMacVolDlPCell(...0001_10)=1187430912 bytes during traffic"
+        }
+      ]
+    }
+  ],
+  "confidence": {
+    "level": "HIGH",
+    "reason": "All mandatory pass criteria have direct trace + PM-counter evidence within the traffic window"
+  },
+  "notes": "Example verdict. Evidence locations reference the sample trace under results/."
+}

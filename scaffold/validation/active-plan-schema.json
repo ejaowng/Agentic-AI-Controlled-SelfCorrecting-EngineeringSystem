@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "active-plan-schema",
+  "title": "Active Plan (mutable-via-deviation execution plan)",
+  "description": "The plan the workflow is currently authorized to execute. Initialized at §1.11 as an exact revision-1 copy of the validated results/test-plan.json, wrapped with plan-revision provenance. It is mutable ONLY through the validated deviation mechanism (§2.1.3) and only the orchestrator commits a revision. The Test Coder MUST NOT write it. It embeds the full validated planner-output plan under 'plan' so the Plan Integrity Validator can compare it against the immutable original_test_plan.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["plan_id", "revision", "parent_revision", "last_deviation_id", "plan"],
+  "properties": {
+    "plan_id": { "type": "string", "minLength": 3, "description": "Stable identifier for the plan lineage (e.g. 'PLAN-001')." },
+    "revision": { "type": "integer", "minimum": 1, "description": "Monotonic revision number; 1 at initialization, incremented on each committed deviation." },
+    "parent_revision": { "type": ["integer", "null"], "minimum": 1, "description": "The revision this one was derived from; null for revision 1." },
+    "last_deviation_id": { "type": ["string", "null"], "description": "deviation_id that produced this revision; null for a non-deviation (baseline/re-baseline) revision." },
+    "created_at": { "type": ["string", "null"], "description": "ISO-8601 timestamp of this revision." },
+    "plan": {
+      "type": "object",
+      "description": "The embedded planner-output plan (conforms to test-planner-output-schema.json). Kept whole so integrity checks can compare objective / test_steps / mo_dependencies / pass criteria against the immutable baseline.",
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-coder-input-schema",
+  "title": "Test Coder Input",
+  "description": "Structural + semantic contract for everything the Test Coder must receive BEFORE it executes anything. The Test Coder is the first agent that can modify the live environment, so its inputs are validated hard: the test plan must exist and be schema-valid, it must belong to the current iteration, the required steps/MOs must be present, the required environment variables must be set, and the live environment must be reachable. The validator confirms the plan file on disk and (optionally) probes the live environment.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iteration",
+    "max_iterations",
+    "test_plan",
+    "required_steps",
+    "required_mos",
+    "environment_variables",
+    "environment_probe"
+  ],
+  "properties": {
+    "iteration": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Current workflow iteration (attempt) passed to the coder."
+    },
+    "max_iterations": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Maximum iterations (N) from the workflow."
+    },
+
+    "test_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The plan the coder must implement. Must exist on disk, be schema-valid against test-planner-output-schema.json, and belong to the current iteration.",
+      "required": ["path", "exists", "readable", "non_empty", "iteration", "schema_valid"],
+      "properties": {
+        "path":        { "type": "string", "minLength": 1 },
+        "exists":      { "const": true },
+        "readable":    { "const": true },
+        "non_empty":   { "const": true },
+        "iteration":   { "type": "integer", "minimum": 1, "description": "The iteration this plan was produced for; must equal the current iteration." },
+        "schema_valid":{ "const": true, "description": "Plan validated against test-planner-output-schema.json." }
+      }
+    },
+
+    "required_steps": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Section: required steps exist. Step ids the coder must be able to execute; the validator confirms each is present in the plan's test_steps.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["step_id", "present_in_plan"],
+        "properties": {
+          "step_id":        { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$" },
+          "present_in_plan":{ "const": true },
+          "action":         { "type": "string" }
+        }
+      }
+    },
+
+    "required_mos": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Section: required MOs identified. Every MO the plan depends on must be named and syntactically valid.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mo_name", "identified", "syntactically_valid"],
+        "properties": {
+          "mo_name": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]*(=[^,\\s][^,]*)?(,[A-Za-z][A-Za-z0-9]*(=[^,\\s][^,]*)?)*$"
+          },
+          "identified":          { "const": true },
+          "syntactically_valid": { "const": true }
+        }
+      }
+    },
+
+    "environment_variables": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: required environment variables exist. Each must be present (set=true) and non-empty. Secret values are NOT stored here — only presence flags.",
+      "required": [
+        "MOSHELL_HOST",
+        "MOSHELL_USER",
+        "MOSHELL_PASSWORD",
+        "RDT_HOST",
+        "RDT_USER",
+        "RDT_PASSWORD",
+        "NODE_IP"
+      ],
+      "properties": {
+        "MOSHELL_HOST":     { "$ref": "#/$defs/envVarPresence" },
+        "MOSHELL_USER":     { "$ref": "#/$defs/envVarPresence" },
+        "MOSHELL_PASSWORD": { "$ref": "#/$defs/envVarPresence" },
+        "RDT_HOST":         { "$ref": "#/$defs/envVarPresence" },
+        "RDT_USER":         { "$ref": "#/$defs/envVarPresence" },
+        "RDT_PASSWORD":     { "$ref": "#/$defs/envVarPresence" },
+        "NODE_IP":          { "$ref": "#/$defs/envVarPresence" }
+      }
+    },
+
+    "environment_probe": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: environment validation. Before making changes the coder must confirm it can connect to Moshell and RDT, identify the target node, read live MO state, and that the UE and required cell are available.",
+      "required": [
+        "environment_valid",
+        "moshell_connection",
+        "rdt_connection",
+        "node_reachable",
+        "ue_available",
+        "live_mo_state_available",
+        "required_cell_available"
+      ],
+      "properties": {
+        "environment_valid":       { "const": true, "description": "Aggregate flag; must be true and consistent with the individual probes." },
+        "moshell_connection":      { "const": true },
+        "rdt_connection":          { "const": true },
+        "node_reachable":          { "const": true },
+        "ue_available":            { "const": true },
+        "live_mo_state_available": { "const": true },
+        "required_cell_available": { "const": true },
+        "probe_details": {
+          "type": "array",
+          "description": "Optional free-form evidence for each probe (command run + short result).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["probe", "result"],
+            "properties": {
+              "probe":  { "type": "string", "minLength": 1 },
+              "result": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  },
+
+  "$defs": {
+    "envVarPresence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["set", "non_empty"],
+      "properties": {
+        "set":       { "const": true },
+        "non_empty": { "const": true }
+      }
+    }
+  }
+}

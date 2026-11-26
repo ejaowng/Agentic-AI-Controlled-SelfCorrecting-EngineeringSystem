@@ -1,0 +1,39 @@
+{
+  "iteration": 1,
+  "max_iterations": 3,
+  "test_execution": {
+    "completed": true,
+    "coder_output_path": "validation/test-coder-output.example.json",
+    "coder_status": "CONTINUE"
+  },
+  "log": {
+    "path": "results/LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+    "exists": true,
+    "readable": true,
+    "non_empty": true,
+    "node_gnb_id": "1517115",
+    "iteration": 1,
+    "time_window": {
+      "start": "2026-09-13T19:22:01-05:00",
+      "end": "2026-09-13T19:26:05-05:00",
+      "covers_traffic": true
+    }
+  },
+  "test_conditions": [
+    { "condition": "SCell candidate 1517115_3001_0001_11 barred (cellBarred=0/BARRED)", "established": true, "evidence": "coder environment_changes: cellBarred 1->0 at step 2.1" },
+    { "condition": "connModeUeAllowedToBarredCellType = NONE", "established": true, "evidence": "coder environment_changes: connModeUeAllowedToBarredCellType 0->3 at step 2.2" },
+    { "condition": "PCell power > SCell power", "established": true, "evidence": "coder environment_changes: NRSectorCarrier=27 configuredMaxTxPower 500->100 at step 1.2" }
+  ],
+  "traffic": {
+    "ran": true,
+    "type": "DL_iperf3_reverse",
+    "evidence": "iperf3 -c 10.109.0.226 -p 9006 -t 240 -i 1 -R; log TRAFFIC start/end 19:22:05-19:26:05"
+  },
+  "log_validation": {
+    "exists": true,
+    "readable": true,
+    "correct_node": true,
+    "correct_iteration": true,
+    "required_events_present": true
+  }
+}

@@ -1,0 +1,343 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-rca-analyzer-output-schema",
+  "title": "Test RCA Analyzer Output",
+  "description": "Strict structural contract for the RCA Analyzer's structured output. RCA is vulnerable to hallucination, so evidence is first-class: every evidence record is tagged with a category (OBSERVED | INFERRED | CONFIRMED | UNKNOWN) so an inference cannot be presented as a fact. Semantic rules (CONFIRMED root cause needs CONFIRMED/OBSERVED evidence; INFERRED cannot be presented as confirmed; every fix suggestion references the failure/a hypothesis; feature-bug classification requires stronger evidence; STOP requires a final RCA or explicit terminal reason) are enforced by validate_test_rca_analyzer.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "iteration",
+    "classification",
+    "failure",
+    "hypotheses",
+    "root_cause",
+    "fix_suggestions"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "CONTINUE",
+        "STOP"
+      ],
+      "description": "CONTINUE = fixable, fix suggestions produced (unless final iteration). STOP = final RCA generated (feature bug or final iteration)."
+    },
+    "iteration": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "max_iterations": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "classification": {
+      "type": "string",
+      "enum": [
+        "FIXABLE",
+        "FEATURE_BUG"
+      ],
+      "description": "FIXABLE (plan gap / env issue / intermittent) or FEATURE_BUG. FEATURE_BUG requires stronger (CONFIRMED) evidence and elex/CPI corroboration."
+    },
+    "final_rca_report": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Present when status=STOP: the final RCA report artifact on disk.",
+      "required": [
+        "path",
+        "generated"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generated": {
+          "const": true
+        }
+      }
+    },
+    "terminal_reason": {
+      "type": "string",
+      "minLength": 5,
+      "description": "Explicit reason RCA is terminating. Required for STOP when no final_rca_report is emitted (e.g., 'final iteration N reached')."
+    },
+    "recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "FEATURE-INDEPENDENT recovery decision. Present when RCA diagnosed a RECOVERABLE missing/incomplete execution-evidence problem and proposes a concrete recovery. The FSM routes RCA -> CODING (targeted re-execution / re-collection) ONLY when action=RE_EXECUTE AND recoverable=true AND originating_stage in {CODER,ENVIRONMENT} AND >=1 fix_suggestion exists. An UNRECOVERABLE / unavailable environment MUST set recoverable=false (the engine will NOT re-execute; it falls through to the Fix Gate / TICKET), so re-execution is never looped against a dead environment. Omitting this block means 'no re-execution' (the default Fix Gate / TICKET routing).",
+      "required": ["action", "recoverable"],
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": ["RE_EXECUTE", "NONE"],
+          "description": "RE_EXECUTE = re-run the Coder to collect the missing/complete evidence. NONE = no re-execution recovery (route via Fix Gate / TICKET)."
+        },
+        "recoverable": {
+          "type": "boolean",
+          "description": "true ONLY when the diagnosed problem can plausibly be fixed by re-execution (e.g. a collection/window/transient-tooling fault). false for an unavailable environment, an unsupported recovery, or any non-execution root cause."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 5,
+          "description": "Why re-execution is (or is not) expected to recover the evidence. Feature-independent; names the collection/execution problem, never a specific MO/trace/command."
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "evidence"
+      ],
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 10
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        }
+      }
+    },
+    "hypotheses": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Candidate causes, each explicitly CONFIRMED / REJECTED / UNKNOWN with supporting evidence.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "description",
+          "status",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^H[0-9]+$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "REJECTED",
+              "UNKNOWN"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        }
+      }
+    },
+    "root_cause": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "confidence",
+        "evidence",
+        "originating_stage"
+      ],
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 10
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "HIGH",
+            "MEDIUM",
+            "LOW",
+            "UNKNOWN"
+          ]
+        },
+        "confirmed_hypothesis_id": {
+          "type": "string",
+          "pattern": "^H[0-9]+$",
+          "description": "The hypothesis this root cause is derived from."
+        },
+        "originating_stage": {
+          "type": "string",
+          "enum": [
+            "FEATURE_MD",
+            "PLANNER",
+            "CODER",
+            "ENVIRONMENT",
+            "NODE",
+            "FEATURE_BUG",
+            "UNKNOWN"
+          ],
+          "description": "Which pipeline stage the root cause ORIGINATES in \u2014 the quality-attribution dimension. FEATURE_MD = the single source of truth was missing/wrong/ambiguous (a missing prerequisite, a wrong or unverifiable statement, a missing MO). PLANNER/CODER = a correct feature.md was mis-used downstream. ENVIRONMENT = node/RDT/moshell/UE/tooling friction (NOT a feature.md defect). NODE = live node/cell health. FEATURE_BUG = the product itself. UNKNOWN = not established. The gate requires FEATURE_MD (and FEATURE_BUG) to rest on CONFIRMED/OBSERVED evidence, so quality cannot be mis-attributed to feature.md on inference alone."
+        },
+        "feature_md_deficiency": {
+          "type": "string",
+          "minLength": 10,
+          "description": "Required when originating_stage=FEATURE_MD: the SPECIFIC feature.md deficiency (e.g. 'Key MOs omits UeMCCellProfile', 'Verification Criteria has no INCONCLUSIVE path', 'Goal mis-states the behaviour under test'). A vague 'the plan was wrong' is not acceptable \u2014 name what feature.md should have stated."
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        }
+      }
+    },
+    "fix_suggestions": {
+      "type": "array",
+      "description": "May be empty for a confirmed FEATURE_BUG. Each suggestion must reference the failure or a hypothesis id.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "reason",
+          "expected_effect",
+          "risk",
+          "references"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "minLength": 5
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5
+          },
+          "expected_effect": {
+            "type": "string",
+            "minLength": 5
+          },
+          "risk": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH"
+            ]
+          },
+          "references": {
+            "type": "string",
+            "minLength": 2,
+            "description": "The failure or a hypothesis id (e.g., 'H1', 'failure') this fix addresses."
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "impact": {
+      "type": "string",
+      "minLength": 5,
+      "description": "Business/technical impact of the failure. Optional here, but REQUIRED to be present when a defect ticket is generated (status=STOP / FEATURE_BUG)."
+    },
+    "reproduction": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 3
+      },
+      "description": "Steps to reproduce the failure. Optional here, but REQUIRED to be present when a defect ticket is generated."
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "CRITICAL",
+        "MAJOR",
+        "MINOR",
+        "TRIVIAL"
+      ],
+      "description": "Suggested defect severity. Optional; if present the ticket severity must match it."
+    },
+    "memory_considerations": {
+      "type": "array",
+      "description": "FEATURE-INDEPENDENT memory-attention support. One entry per Top-20 episodic memory the agent was given (results/memory/<consumer>-retrieved.json selected[]). Each retrieved lesson must be acknowledged: applied (applicable=true with application + reflected_in) or dismissed (applicable=false with a reason). The deterministic memory-attention gate requires an entry for every selected id; it is inert when memory is unavailable or nothing was selected.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "memory_id",
+          "applicable"
+        ],
+        "properties": {
+          "memory_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A selected memory id from <consumer>-retrieved.json."
+          },
+          "applicable": {
+            "type": "boolean",
+            "description": "Whether this lesson applies to this mission."
+          },
+          "application": {
+            "type": "string",
+            "description": "Required when applicable=true: how the lesson was applied."
+          },
+          "reflected_in": {
+            "type": "string",
+            "description": "Required when applicable=true: where in this output it shows up (field/step/criterion)."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Required when applicable=false: why the lesson was dismissed (a constraint/REJECTED_FIX lesson needs a substantive reason citing new differentiating evidence)."
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A single evidence record, explicitly categorized so inference is never presented as fact.",
+      "required": [
+        "category",
+        "source",
+        "location",
+        "observation"
+      ],
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "OBSERVED",
+            "INFERRED",
+            "CONFIRMED",
+            "UNKNOWN"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Log file / MO / elex query the evidence came from."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "description": "timestamp / event / line / MO=attr reference."
+        },
+        "observation": {
+          "type": "string",
+          "minLength": 3
+        }
+      }
+    }
+  }
+}

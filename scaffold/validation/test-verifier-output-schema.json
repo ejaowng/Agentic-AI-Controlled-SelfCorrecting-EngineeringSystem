@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-verifier-output-schema",
+  "title": "Test Verifier Output",
+  "description": "Strict structural contract for the Test Verifier's reliability verdict. The Verifier does NOT produce a new test conclusion using generative reasoning; it copies the Analyzer's verdict through (analyzer_verdict) and independently reports whether that verdict is sufficiently supported (verification_status). Semantic rules (analyzer_verdict copied unchanged; verification_status deterministically consistent with the per-claim/evidence checks; every verified_claim/failed_claim references a real Analyzer claim; RELIABLE requires all mandatory claims verified) are enforced by validate_test_verifier.py in addition to this structural schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "analyzer_verdict",
+    "verification_status",
+    "iteration",
+    "verified_claims",
+    "failed_claims",
+    "evidence_validation"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["PASS", "CONTINUE"],
+      "description": "Workflow routing status. PASS only when analyzer_verdict=PASS AND verification_status=RELIABLE; CONTINUE otherwise."
+    },
+    "analyzer_verdict": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "INCONCLUSIVE"],
+      "description": "The Analyzer's conclusion, copied through unchanged. The Verifier MUST NOT override or invent a new verdict here."
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": ["RELIABLE", "UNRELIABLE", "INCONCLUSIVE"],
+      "description": "Whether the Analyzer's conclusion is sufficiently supported. RELIABLE = supported; UNRELIABLE = not sufficiently supported / contradicted; INCONCLUSIVE = evidence insufficient to decide."
+    },
+    "iteration": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Iteration this verification belongs to; must match the analyzer output iteration."
+    },
+
+    "verified_claims": {
+      "type": "array",
+      "description": "Analyzer claims whose cited evidence was deterministically confirmed to exist and to show the required event. Each references the exact Analyzer claim text and lists the checks that passed.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["analyzer_claim", "checks"],
+        "properties": {
+          "analyzer_claim": { "type": "string", "minLength": 5, "description": "Exact claim text copied from the Analyzer output." },
+          "mandatory":      { "type": "boolean", "default": true, "description": "true if this claim maps to a mandatory pass criterion in the test contract." },
+          "checks": {
+            "type": "array",
+            "minItems": 1,
+            "description": "The deterministic checks that passed for this claim (e.g. evidence_exists, evidence_shows_event, no_contradiction).",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["check", "result"],
+              "properties": {
+                "check":  { "type": "string", "enum": ["condition_present", "traffic_in_window", "evidence_exists", "evidence_shows_event", "no_contradiction"] },
+                "result": { "type": "boolean" },
+                "detail": { "type": "string", "description": "What was found on disk / in the log that supports the check result." }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "failed_claims": {
+      "type": "array",
+      "description": "Analyzer claims whose deterministic checks failed (missing test condition, evidence not found at cited location, evidence does not show the event, or evidence contradicts the conclusion). A single failed MANDATORY claim forces verification_status=UNRELIABLE. Each entry states the specific, machine-checkable reason.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["analyzer_claim", "reason"],
+        "properties": {
+          "analyzer_claim": { "type": "string", "minLength": 5, "description": "Exact claim text copied from the Analyzer output (or the mandatory criterion that had no matching claim)." },
+          "mandatory":      { "type": "boolean", "default": true },
+          "failed_check":   { "type": "string", "enum": ["condition_present", "traffic_in_window", "evidence_exists", "evidence_shows_event", "no_contradiction", "claim_missing"] },
+          "reason":         { "type": "string", "minLength": 10, "description": "Deterministic, machine-checkable reason (e.g. 'cited evidence SCellToAddModList not found at 2026-.. in <log>' or 'log shows barred cell present in SCellToAddModList — contradicts conclusion')." }
+        }
+      }
+    },
+
+    "evidence_validation": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "INCONCLUSIVE"],
+      "description": "Aggregate result of the evidence-existence/consistency checks across all claims. PASS when every cited evidence record exists and none contradicts; FAIL when any mandatory evidence is missing/contradicted; INCONCLUSIVE when evidence is insufficient to decide."
+    },
+
+    "log_reference": {
+      "type": "string",
+      "description": "The log file the verification checks were run against (same log the Analyzer cited)."
+    },
+
+    "notes": { "type": "string" }
+  }
+}

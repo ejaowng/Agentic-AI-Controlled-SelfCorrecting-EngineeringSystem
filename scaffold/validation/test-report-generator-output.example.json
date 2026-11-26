@@ -1,0 +1,48 @@
+{
+  "status": "PASS",
+  "iteration": 1,
+  "report_file": {
+    "path": "../../knowledge/template.pptx",
+    "generated": true
+  },
+  "report": {
+    "test_case_id": "CRGNB_26Q2_FT019_PMM_04",
+    "test_objective": "Verify that SCell Selection/Reselection for Inter + Intra-gNB DL and UL CA does not include any barred cells.",
+    "environment": "CRGNB 1517115 (DL15), UE R5CY14EKT4V, moshell 2001:1b70:4294:fd0a::34, iPerf 10.109.0.226:9006",
+    "configuration": [
+      "PCell 1517115_3001_0001_10 UNLOCKED, higher power (500mW)",
+      "SCell candidate 1517115_3001_0001_11 lower power (100mW), cellBarred=0 (BARRED)",
+      "connModeUeAllowedToBarredCellType = 3 (NONE)"
+    ],
+    "procedure": [
+      "Establish CA between two MB cells on the same CRGNB",
+      "Bar the SCell candidate and set connModeUeAllowedToBarredCellType=NONE",
+      "Detach UE, start logging, attach UE, run DL iperf3 reverse 240s, stop logging",
+      "Inspect UE context / PM events for SCell configuration of the barred cell"
+    ],
+    "expected_result": "Barred cell 1517115_3001_0001_11 is not configured as an SCell; all DL traffic stays on the PCell.",
+    "actual_result": "Barred cell was excluded from the SCell add/mod list; all DL volume was on the PCell, zero on the barred SCell.",
+    "verdict": "PASS",
+    "evidence_summary": "RRCReconfiguration shows scellToAddModList=[] (barred cell excluded); PM counters show pmMacVolDlSCell(...0001_11)=0 while PCell carried 1187430912 bytes during traffic.",
+    "conclusion": "The feature correctly excludes barred cells from SCell selection under connModeUeAllowedToBarredCellType=NONE. Test PASSED."
+  },
+  "evidence": [
+    {
+      "source": "LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+      "location": "2026-09-13T19:22:02.115 RRCReconfiguration",
+      "observation": "scellToAddModList=[] with note barred_cell_excluded; barred cell absent from SCell config"
+    },
+    {
+      "source": "LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+      "location": "2026-09-13T19:24:30 PM counters",
+      "observation": "pmMacVolDlSCell(...0001_11)=0 while pmMacVolDlPCell(...0001_10)=1187430912 bytes during traffic"
+    }
+  ],
+  "source_references": [
+    { "path": "../../knowledge/template.pptx", "kind": "template" },
+    { "path": "validation/test-planner-output.example.json", "kind": "test_plan" },
+    { "path": "validation/test-analyzer-output.example.json", "kind": "analyzer_output" },
+    { "path": "validation/test-coder-output.example.json", "kind": "test_execution" }
+  ],
+  "notes": "Example output. report_file points at an existing file so the example passes on-disk checks; a real run points at results/report.pptx. Evidence records match the analyzer output exactly."
+}

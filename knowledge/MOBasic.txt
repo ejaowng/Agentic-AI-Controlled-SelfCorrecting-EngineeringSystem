@@ -1,0 +1,119 @@
+ The full mobility prerequisite chain is:
+
+  Source NRCellCU
+    └── NRCellRelation (isHoAllowed=true, sCellCandidate=ALLOWED)
+          └── nRCellRef → ExternalGNBCUCPFunction,ExternalNRCellCU
+                └── ExternalGNBCUCPFunction
+                      └── TermPointToGNodeB (UNLOCKED/ENABLED)
+
+ The chain (source → target):
+
+    Source NRCellCU
+      └── NRCellRelation (isHoAllowed=true, sCellCandidate=ALLOWED)
+            └── nRCellRef → target NRCellCU (or ExternalNRCellCU if inter-gNB)
+
+    If inter-gNB, also verify:
+      └── ExternalGNBCUCPFunction (exists, correct gNBId)
+            └── TermPointToGNodeB (administrativeState=UNLOCKED, operationalState=ENABLED)
+
+    Both source and target NRCellDU must be UNLOCKED/ENABLED/ACTIVE.
+
+  NRCellDU=1687105_3001_0001_10:
+  NRCellDU=1687105_3001_0001_11:
+  NRCellDU=1687105_3001_0002_10:
+  NRCellDU=1687105_3001_0002_11:
+  NRCellDU=1687105_3001_0003_10:
+  NRCellDU=1687105_3001_0003_11:
+
+     1687105 – the gNB ID (from GNBDUFunction.gNBId)
+     3001 - GNBDUFunction ID
+     0001/0002 indicate cell indexes
+     10/11 could relate to a carrier index
+
+Carrier aggregation (CA) means a UE is served by more than one carrier at the same time, so its data is transmitted over multiple component carriers in parallel.  
+
+Key points in Ericsson/LTE/NR context:
+
+The UE has a PCell (primary carrier) and one or more SCells (secondary carriers).  
+Downlink CA: data to a UE is transmitted on two or more downlink carriers simultaneously → better use of fragmented spectrum, higher capacity.  
+Uplink CA (NR): the UE can transmit on two uplink component carriers at once, improving UL throughput and utilization.  
+So, in practice, CA is a RAN feature that combines multiple frequency carriers into one “bigger pipe” for the UE.
+
+
+Adding the PCell / SCell / (S)pCell concepts around EN-DC and carrier aggregation:
+
+PCell (Primary Cell)
+Definition: The UE’s main serving cell and carrier. Handles RRC signaling, scheduling, and initial connectivity. Always present when the UE is connected.  
+In LTE CA: PCell is the LTE carrier where the UE is anchored and all control signaling goes. SCells are added around it for CA.  
+In EN-DC: The LTE eNodeB cell is the PCell / MCG anchor; EN-DC UE is controlled via LTE RRC on this PCell while NR resources are added via the gNodeB. 
+ 
+SCell (Secondary Cell)
+Definition: Extra carriers (cells) added to the UE on top of the PCell to increase throughput and use more spectrum. Mainly for user-plane traffic; dynamically activated/deactivated.  
+In LTE CA: UE has one PCell + one or more SCells (same or different bands). DL data goes over both; control stays on the PCell.  
+
+In EN-DC:
+LTE side: PCell + possible LTE SCells (LTE CA).
+NR side: SCG SCells on the gNodeB added for extra NR capacity; UE’s EN-DC traffic is split between LTE MCG resources and NR SCG resources.  
+SpCell / “PCell in NR” (Serving/Primary Cell in NR cell group)
+Definition (NR): The special/primary NR cell within a cell group (NR Standalone or SCG in EN-DC). It plays the role that PCell plays in LTE for that group: anchor for control and main NR data. In Ericsson docs this is called SpCell. 
+ 
+Examples:
+NR DL CA feature descriptions use SpCell + SCells: e.g. “TDD cell as SpCell and FDD cell as SCell” for NR CA.  
+In EN-DC, the SCG on gNodeB has its own SpCell (primary NR cell) plus NR SCells, while LTE has the PCell + LTE SCells.
+So for an EN-DC UE you can picture:
+
+LTE side (MCG): PCell (anchor LTE cell) ± LTE SCells (LTE CA).
+NR side (SCG): SpCell (primary NR cell in SCG) ± NR SCells (NR CA).
+
+Together, PCell + SCells (LTE) and SpCell + SCells (NR) give you the dual-connectivity “EN-DC call” where LTE controls the UE and both LTE and NR carriers carry user data.
+
+## Handover and Carrier Aggregation setup
+
+Handover is triggered in the following way: the source cell is configured with low transmit power (100 mW), and the target cell is configured with high transmit power (500 mW). The target cell is disabled at the beginning of the test, while the source cell is enabled. The UE is camping on the source cell with active traffic. Then, we bring up the target cell. Since the target cell has higher transmit power, the UE hands over to the target cell.
+
+For Carrier Aggregation (CA), the PCell can be configured with higher transmit power so that the UE initially camps on it, while the SCell can be configured with lower transmit power and added later through SCell addition.
+
+For any test involving UE camping on a specific cell: include a setup step to READ the live configuredMaxTxPower from the node for all involved cells. The intended PCell must have the highest power. If it doesn't, include a SET step to increase PCell power or decrease SCell power before the test begins. The 
+SCell candidate must have lower power — CA addition is triggered by the gNB based on NRCellRelation configuration, not by UE cell selection. Never assign cell roles without first reading live power. Never assume equal power works. Include power adjustment in rollback.
+
+With equal priority and similar configuration, the UE will tend to camp on the higher-power cell.
+
+
+## Cell selection/reselection 
+
+qRxLevMin is the minimum required received signal power (RSRP threshold) that a cell broadcasts for idle-mode cell selection/reselection. In Ericsson terminology, it corresponds to 3GPP parameter Qrxlevmin and is configured per cell/frequency (e.g. EUtranCell/NRCell/NRFreqRelation). It is expressed in dBm and used in the Srxlev formula for deciding if a cell is suitable. 
+
+qRxLevMin sets the minimum required RSRP for a cell to be “suitable”. If you set qRxLevMin high, the cell becomes “pickier” about signal strength. The UE will camp on that cell only when the downlink signal it sees is strong enough; if the signal is weaker than that threshold, the UE will treat the cell as unsuitable and stay on or move to another cell instead.
+
+## IPCA MO to monitor E5U/E5L link  
+
+On your MSRBS/CR gNB, that is expected: InterMeLink is the MO you should use; InterServiceLink is not used there.
+
+In the current CPI/MOM, the IPCA/E5 link between local GNBDU and ExtGNBDUPartnerFunction is modeled by ExtGNBDUPartnerFunction=… ,InterMeLink=…, not InterServiceLink. 
+
+InterMeLink carries exactly the info you need for IPCA health: operationalState, availabilityStatus, localEndpointIdentity, remoteEndpointIdentity, vlanId, plus PM counters like pmCaE5UEnabledClientInterGnbHistory, pmCaE5UPingAttClientInterGnbHistory, etc., which monitor the E5U/E5L link. 
+
+## IPCA Terms  
+
+Term				Short Explanation
+TnPort				Transport Network (TN) port that provides the transport endpoint used for communication between network functions.
+EthernetPort			Represents the physical or logical Ethernet interface used for transport connectivity.
+VlanPort			A VLAN-based logical transport port that carries traffic over a specific VLAN.
+CA VLAN				The dedicated VLAN used for Advanced RAN Coordination (CA) communication between partner DUs.
+GNBDUFunction			Managed Object (MO) representing the local gNB Distributed Unit (DU) function.
+ExtGNBDUPartnerFunction		MO representing the external (partner) gNB DU participating in Advanced RAN Coordination.
+caVlanPortRef			Reference attribute that points a DU or partner DU to the VLAN port used for Advanced RAN Coordination communication.
+NRCellRelation			MO defining the relationship between the local NR cell and another NR cell, including mobility and SCell settings.
+ExternalNRCellCU		MO representing an NR cell that belongs to an external CU (typically a neighboring or partner gNB).
+sCellCandidate			Attribute indicating whether the target cell is allowed to be selected as a Secondary Cell (SCell). 
+IN_SERVICE			Operational state indicating that a cell is active and available for use.
+E5 link				Logical interface established between partner DUs to support Advanced RAN Coordination.
+InterMeLink			MO automatically created when the E5 link is established. It represents the logical connection between partner DUs.
+Advanced RAN Coordination	Feature that enables cooperating DUs to exchange information and coordinate radio operations for improved performance.
+
+
+## PMM Basic attributes 
+
+cellBarred: 0=BARRED, 1=NOT_BARRED
+connModeUeAllowedToBarredCellType: 0=ALL, 1=SPCELL_ONLY, 2=SCELL_ONLY, 3=NONE; Path: GNBCUCPFunction=1,UeMC=1,UeMCCellProfile=Default
+PCell must have strictly higher power than SCell.

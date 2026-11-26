@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-verifier-input-schema",
+  "title": "Test Verifier Input",
+  "description": "Structural + semantic contract for everything the Test Verifier must receive BEFORE it renders a reliability verdict. The Verifier independently and deterministically validates whether the Analyzer's conclusion is supported by the test contract and the cited evidence. It therefore needs: the Analyzer's structured output (verdict + claims + evidence) for the current iteration, the test contract (test plan) that defines the mandatory criteria, the coder execution evidence, and the readable non-empty log the Analyzer cited. The Verifier NEVER fabricates evidence, log lines, or conditions; it only checks what already exists.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iteration",
+    "max_iterations",
+    "analyzer_output",
+    "test_contract",
+    "test_execution",
+    "log"
+  ],
+  "properties": {
+    "iteration": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Current workflow iteration (attempt)."
+    },
+    "max_iterations": {
+      "type": "integer",
+      "minimum": 1
+    },
+
+    "analyzer_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: the Analyzer's structured verdict the Verifier must check. Must exist on disk, belong to this iteration, and carry a verdict the Verifier will copy through unchanged.",
+      "required": ["path", "exists", "iteration", "verdict"],
+      "properties": {
+        "path":      { "type": "string", "minLength": 1, "description": "Path to results/test-analyzer-output.json." },
+        "exists":    { "const": true },
+        "iteration": { "type": "integer", "minimum": 1, "description": "Iteration the analyzer output belongs to; must equal the current iteration." },
+        "verdict":   { "type": "string", "enum": ["PASS", "FAIL", "INCONCLUSIVE"], "description": "The Analyzer's own conclusion. The Verifier copies this through and never overrides it." }
+      }
+    },
+
+    "test_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: the test contract (test plan) that defines the mandatory pass criteria the Analyzer's claims must satisfy. The validator reads the criteria directly from this plan on disk (via --contract) for contract-completeness; the optional mandatory_criteria field is a human-readable convenience mirror only and is NOT the source of truth.",
+      "required": ["path", "exists"],
+      "properties": {
+        "path":   { "type": "string", "minLength": 1, "description": "Path to results/test-plan.json." },
+        "exists": { "const": true },
+        "mandatory_criteria": {
+          "type": "array",
+          "description": "Optional convenience mirror of the plan's pass criteria. The authoritative criteria are read from the plan on disk (pass_criteria[].criterion), not from this field.",
+          "items": { "type": "string", "minLength": 3 }
+        }
+      }
+    },
+
+    "test_execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: coder execution evidence, used to confirm the required test conditions and traffic window that the Analyzer relied on.",
+      "required": ["path", "exists"],
+      "properties": {
+        "path":   { "type": "string", "minLength": 1, "description": "Path to results/test-coder-output.json." },
+        "exists": { "const": true }
+      }
+    },
+
+    "log": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: the log the Analyzer cited. The Verifier re-opens this file to confirm cited evidence actually exists at the cited location, so it must exist / be readable / non-empty.",
+      "required": ["path", "exists", "readable", "non_empty"],
+      "properties": {
+        "path":      { "type": "string", "minLength": 1 },
+        "exists":    { "const": true },
+        "readable":  { "const": true },
+        "non_empty": { "const": true }
+      }
+    }
+  }
+}

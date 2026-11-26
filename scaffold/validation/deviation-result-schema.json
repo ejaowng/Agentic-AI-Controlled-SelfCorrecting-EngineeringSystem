@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "deviation-result-schema",
+  "title": "Deviation Validator Result (deterministic Deviation Gate verdict, §C4)",
+  "description": "Strict structural contract for the deterministic Deviation Validator's output (validate_deviation.py). The gate answers a single question about a request_plan_deviation proposal: 'Is this proposed plan mutation eligible, evidence-backed, objective-preserving, in-scope (LOCAL/STEP only), within the mutation limits, and non-oscillating?' It is NOT an LLM agent. status=APPROVE iff ALL SIX checks PASS; any FAIL forces REJECT. On APPROVE the orchestrator commits a new active_plan.json revision (then Plan Integrity re-checks, then the normal C1->C2(security, never bypassed)->C3->Executor path runs); on REJECT nothing is executed and the run follows normal failure handling (objective/scope changes route to the Planner; limit/oscillation route to RCA). The semantic rules (status<->violations consistency per check, APPROVE iff all PASS, history cross-checks) are enforced by validate_deviation.py in addition to this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "deviation_id", "iteration", "sequence", "checks", "decision"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["APPROVE", "REJECT"],
+      "description": "The deterministic verdict. APPROVE iff every one of the six checks is PASS; any FAIL forces REJECT."
+    },
+    "deviation_id": { "type": "string", "pattern": "^DEV-[0-9]{3,}$" },
+    "iteration": { "type": "integer", "minimum": 1, "description": "Main-loop attempt this proposal belongs to." },
+    "sequence": { "type": "integer", "minimum": 1, "description": "Command sub-loop sequence index of the failing command." },
+    "created_at": { "type": ["string", "null"], "description": "ISO-8601 timestamp of the verdict." },
+
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The six deterministic checks. APPROVE requires every check.status == PASS.",
+      "required": ["eligibility", "evidence_sufficiency", "objective_preservation", "scope", "mutation_limits", "oscillation"],
+      "properties": {
+        "eligibility": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Only PLAN_GAP and PARAMETER_APPLICATION_FAILURE are deviation-eligible; every other failure class is FAIL (normal failure handling / security / environment recovery).",
+          "required": ["status", "failure_classification"],
+          "properties": {
+            "status": { "type": "string", "enum": ["PASS", "FAIL"] },
+            "failure_classification": {
+              "type": "string",
+              "enum": ["SCRIPT_ERROR", "SECURITY_VIOLATION", "CONNECTION_FAILURE", "ENVIRONMENT_FAILURE", "EXPECTED_TEST_FAILURE", "PLAN_GAP", "PARAMETER_APPLICATION_FAILURE"]
+            },
+            "detail": { "type": "string" }
+          }
+        },
+        "evidence_sufficiency": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Pre-deviation evidence gate: the failing command_response plus the current/expected parameter state must be present. PASS iff missing_evidence is empty.",
+          "required": ["status", "missing_evidence"],
+          "properties": {
+            "status": { "type": "string", "enum": ["PASS", "FAIL"] },
+            "missing_evidence": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "detail": { "type": "string" }
+          }
+        },
+        "objective_preservation": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "HARD gate. A proposal that changes the test objective, a mandatory milestone, pass/fail criteria, required evidence, or feature scope is FAIL and MUST route_to PLANNER/RCA — it is never approved as a local deviation. PASS iff violations is empty.",
+          "required": ["status", "violations"],
+          "properties": {
+            "status": { "type": "string", "enum": ["PASS", "FAIL"] },
+            "violations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "route_to": { "type": ["string", "null"], "enum": ["PLANNER", "RCA", null] },
+            "detail": { "type": "string" }
+          }
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Only LOCAL/STEP scope may be approved as a deviation. MILESTONE/GLOBAL is FAIL and must route_to PLANNER/RCA.",
+          "required": ["status", "scope", "steps_affected", "max_steps_affected"],
+          "properties": {
+            "status": { "type": "string", "enum": ["PASS", "FAIL"] },
+            "scope": { "type": "string", "enum": ["LOCAL", "STEP", "MILESTONE", "GLOBAL"] },
+            "steps_affected": { "type": "integer", "minimum": 0 },
+            "max_steps_affected": { "type": "integer", "minimum": 0 },
+            "route_to": { "type": ["string", "null"], "enum": ["PLANNER", "RCA", null] },
+            "detail": { "type": "string" }
+          }
+        },
+        "mutation_limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Orchestrator-owned caps (never AI-widened). PASS iff every observed count is within its limit. Prevents an uncontrolled failure->deviation->failure search loop.",
+          "required": ["status", "deviations_this_attempt", "max_deviations_per_attempt", "deviations_this_step", "max_deviations_per_step", "parameter_changes", "max_parameter_changes_per_deviation"],
+          "properties": {
+            "status": { "type": "string", "enum": ["PASS", "FAIL"] },
+            "deviations_this_attempt": { "type": "integer", "minimum": 0 },
+            "max_deviations_per_attempt": { "type": "integer", "minimum": 0 },
+            "deviations_this_step": { "type": "integer", "minimum": 0 },
+            "max_deviations_per_step": { "type": "integer", "minimum": 0 },
+            "parameter_changes": { "type": "integer", "minimum": 0 },
+            "max_parameter_changes_per_deviation": { "type": "integer", "minimum": 0 },
+            "detail": { "type": "string" }
+          }
+        },
+        "oscillation": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "A->B->A detection against deviation_history.jsonl for the same (mo,parameter). PASS iff oscillation_count <= threshold. On FAIL the run routes to RCA rather than permitting another Coder-generated mutation.",
+          "required": ["status", "oscillation_count", "threshold"],
+          "properties": {
+            "status": { "type": "string", "enum": ["PASS", "FAIL"] },
+            "oscillation_count": { "type": "integer", "minimum": 0 },
+            "threshold": { "type": "integer", "minimum": 0 },
+            "history": { "type": "array", "items": { "type": "string" }, "description": "Observed value trail for the target parameter, e.g. ['power=20','power=25','power=20']." },
+            "detail": { "type": "string" }
+          }
+        }
+      }
+    },
+
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The committed verdict. decision.status MUST equal the top-level status. APPROVE => route_to EXECUTE and rejection_reason null; REJECT => a non-null rejection_reason and route_to the appropriate recovery owner.",
+      "required": ["status", "route_to", "rejection_reason"],
+      "properties": {
+        "status": { "type": "string", "enum": ["APPROVE", "REJECT"] },
+        "route_to": {
+          "type": "string",
+          "enum": ["EXECUTE", "PLANNER", "RCA", "NORMAL_FAILURE_HANDLING", "SECURITY_STOP", "COLLECT_EVIDENCE"],
+          "description": "APPROVE -> EXECUTE. REJECT -> PLANNER (objective/scope change) | RCA (limit/oscillation/repeated failure) | COLLECT_EVIDENCE (insufficient evidence) | NORMAL_FAILURE_HANDLING | SECURITY_STOP."
+        },
+        "rejection_reason": {
+          "type": ["string", "null"],
+          "description": "Null on APPROVE. On REJECT, a stable machine reason, e.g. INELIGIBLE_FAILURE_CLASS, INSUFFICIENT_EVIDENCE, OBJECTIVE_CHANGE, OUT_OF_SCOPE, LIMIT_EXCEEDED, OSCILLATION_DETECTED."
+        }
+      }
+    },
+
+    "notes": { "type": "string" }
+  }
+}

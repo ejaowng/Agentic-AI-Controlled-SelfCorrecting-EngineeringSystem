@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feature-semantic-evaluator-output-schema",
+  "title": "Feature Author Semantic Evaluator Output",
+  "description": "Output of the INDEPENDENT semantic evaluator for feature.md. It is the second-opinion half of the feature-author gate: an independent-model judgment of whether every claim in feature.md is FAITHFUL to the source feature document (adds no requirement absent from the source, contradicts nothing in the source, drops no stated requirement, and does not MISINTERPRET a quoted fact). FEATURE-INDEPENDENT: no feature-specific fields or vocabulary — the evaluator judges only the deck<->feature.md relationship for whatever pair it is given. A graceful UNAVAILABLE (model unbound/down/malformed) is a well-formed artifact with semantic_verdict=NOT_EVALUATED and NEVER blocks the gate; only the deterministic checks are authoritative.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "semantic_verdict", "confidence", "section_findings", "evaluator_version", "evaluated_at"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["EVALUATED", "UNAVAILABLE"],
+      "description": "EVALUATED = the independent model returned a schema-valid judgment. UNAVAILABLE = evaluator unbound/failed; artifact is well-formed but carries no judgment (never blocks)."
+    },
+    "semantic_verdict": {
+      "type": "string",
+      "enum": ["CONSISTENT", "UNSUPPORTED", "CONTRADICTED", "NOT_EVALUATED"],
+      "description": "Overall judgment. CONSISTENT = every claim is faithful to the deck. UNSUPPORTED = at least one claim is not supported by the deck (but not a direct contradiction). CONTRADICTED = at least one claim contradicts the deck or misreads a quoted fact. NOT_EVALUATED = UNAVAILABLE."
+    },
+    "confidence": {
+      "type": ["number", "null"],
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "description": "The model's confidence in its overall verdict (0-1). null when UNAVAILABLE. The gate only treats a CONTRADICTED verdict as blocking when confidence meets the gate's threshold."
+    },
+    "section_findings": {
+      "type": "array",
+      "description": "Per-section faithfulness findings. Keyed by the feature.md section heading (feature-independent — whatever headings the SSoT has). Empty when UNAVAILABLE.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["section", "support", "rationale"],
+        "properties": {
+          "section": { "type": "string", "minLength": 1, "description": "The feature.md section heading this finding is about." },
+          "support": {
+            "type": "string",
+            "enum": ["SUPPORTED", "UNSUPPORTED", "CONTRADICTED"],
+            "description": "SUPPORTED = faithful to the deck. UNSUPPORTED = no deck basis. CONTRADICTED = conflicts with the deck or misreads a quoted fact."
+          },
+          "rationale": { "type": "string", "minLength": 3, "description": "Short reason, referencing the deck basis (or its absence)." },
+          "deck_reference": { "type": "string", "description": "Optional deck phrase/location the judgment relied on." }
+        }
+      }
+    },
+    "unsupported_claims": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Specific feature.md claims the model could not support from the deck."
+    },
+    "contradictions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Specific feature.md claims that contradict or misinterpret the deck."
+    },
+    "failure_type": {
+      "type": ["string", "null"],
+      "enum": ["MODEL_UNAVAILABLE", "MALFORMED_OUTPUT", "TIMEOUT", null],
+      "description": "Set only when status=UNAVAILABLE; records why no judgment was produced."
+    },
+    "evaluator_version": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["model"],
+      "properties": {
+        "model": { "type": "string", "description": "Independent model id/family — MUST differ from the author model for a genuine second opinion." },
+        "prompt_version": { "type": "string" }
+      }
+    },
+    "reasoning_summary": { "type": "string" },
+    "evaluated_at": { "type": "string", "minLength": 1 },
+    "feature_md_sha256": {
+      "type": ["string", "null"],
+      "description": "OPTIONAL input binding: SHA-256 (hex) of the EXACT feature.md text that was evaluated. Lets a downstream deterministic gate (the FSM FEATURE_AUTHORING transition) reuse this verdict ONLY when it provably matches the current inputs, instead of re-invoking the model. Absent/null on legacy artifacts -> no reuse (safe fallback)."
+    },
+    "source_text_sha256": {
+      "type": ["string", "null"],
+      "description": "OPTIONAL input binding: SHA-256 (hex) of the EXACT extracted source/deck text that was evaluated. Paired with feature_md_sha256 to bind the verdict to the exact (source, feature.md) pair. Absent/null on legacy artifacts -> no reuse (safe fallback)."
+    }
+  }
+}

@@ -1,0 +1,615 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "metrics-schema",
+  "title": "Workflow Execution Metrics (structured audit record)",
+  "description": "Authoritative structured record of workflow execution metrics (the observability/engineering-confidence layer). It sits ON TOP OF the human-readable per-agent traceability required by Workflow step (0) and NEVER replaces it. This file is the AUDIT RECORD (raw + structured observability); health_score.json (health-score-schema.json) is the DERIVED SUMMARY only. The orchestrator owns every field: it creates the file at Step 1.3 and updates each field immediately after the event that produces it (never reconstructed at the end from memory). Metric values are immutable once written for an event: a later attempt/RCA never rewrites a prior command exit_code, a prior attempt record, a prior log-download outcome, or a prior confidence value. validate_metrics.py enforces the schema, the consistency invariants, and the deterministic health calculation; it is PASSIVE (engineering-confidence/observability), never blocking. A command exit_code=0 means EXECUTION success, not FEATURE success; the analyzer verdict — not command success — determines whether the feature behaviour satisfied the objective. Missing metrics are never silently treated as good: the pessimistic default applies (see §Appendix B) and the missing field is recorded in workflow.missing_metrics[].",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "workflow",
+    "planner",
+    "command_loop",
+    "analyzer",
+    "workflow_health_score",
+    "final_status"
+  ],
+  "properties": {
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workflow_id", "max_attempts", "started_at"],
+      "properties": {
+        "workflow_id": { "type": "string", "minLength": 3 },
+        "max_attempts": { "type": "integer", "minimum": 1, "description": "N — maximum ENGINEERING test iterations (feature FAIL -> RCA -> fix -> re-run). A pure structural/output-validation REJECT must NOT consume one of these." },
+        "max_validation_retries": { "type": ["integer", "null"], "minimum": 0, "description": "M — maximum pure structural/output-validation retries per agent per iteration, tracked in validation_retries[]. A schema/output REJECT is retried up to M WITHOUT consuming an engineering iteration (max_attempts). Orchestrator-owned constant; null only in legacy records created before M existed." },
+        "started_at": { "type": ["string", "null"], "description": "ISO-8601 timestamp." },
+        "completed_at": { "type": ["string", "null"] },
+        "missing_metrics": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 3 },
+          "description": "Dotted paths of metrics that were expected but absent/malformed at health-calculation time (e.g. 'analyzer.confidence_score'). A missing metric applies its pessimistic default (0 / false), never a favourable default."
+        }
+      }
+    },
+
+    "planner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["coverage_score", "covered_milestones", "milestone_evidence", "total_milestones", "computed_at"],
+      "properties": {
+        "coverage_score": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Deterministic milestone coverage 0-100 = covered/total_applicable*100, capped at 100 (a required-MO bonus may never push the result above 100). Not an LLM self-assigned score."
+        },
+        "covered_milestones": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "IDs of milestones considered covered."
+        },
+        "milestone_evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "covered", "evidence"],
+            "properties": {
+              "id": { "type": "string", "minLength": 2 },
+              "covered": { "type": "boolean" },
+              "evidence": {
+                "type": ["string", "null"],
+                "description": "Why the milestone is considered covered (e.g. the plan step id). Must be null when covered=false — a covered milestone must cite evidence, an uncovered one must not."
+              }
+            }
+          },
+          "description": "Auditable per-milestone coverage justification."
+        },
+        "total_milestones": { "type": "integer", "minimum": 1 },
+        "computed_at": { "type": ["string", "null"] }
+      }
+    },
+
+    "planner_quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "OPTIONAL. PASSIVE engineering-confidence roll-up of the Planner Quality Pipeline (§1.5). The orchestrator OWNS this block and populates it DETERMINISTICALLY from results/planner-quality/planner-final-quality.json (never from LLM say-so, never rewritten once written for a run). It NEVER gates routing — the authoritative validated plan is still results/test-plan.json (§1.9). Counts and derived rates are the PRIMARY, explainable signal; they measure decision quality, not model-reported confidence.",
+      "required": ["status", "candidate_count", "eligible_count", "selected_candidate_id", "selected_score", "computed_at"],
+      "properties": {
+        "status": { "type": "string", "enum": ["PASS", "STOP"], "description": "Mirrors planner-final-quality.json.status." },
+        "candidate_count": { "type": "integer", "minimum": 0, "description": "Number of candidates generated (P1)." },
+        "eligible_count": { "type": "integer", "minimum": 0, "description": "Candidates with 0 blocking failures after P2 (eligible for scoring). eligible_count <= candidate_count." },
+        "selected_candidate_id": { "type": ["string", "null"], "description": "P3 selected candidate; null iff no eligible candidate." },
+        "selected_score": { "type": ["integer", "null"], "minimum": 0, "description": "Total score of the selected candidate (s_milestones+s_roles+s_mo); null iff none selected." },
+        "score_distribution": {
+          "type": "array",
+          "description": "Per-candidate {candidate_id, eligible, total} — visibility into candidate quality variation (Improvement 4 / metrics).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["candidate_id", "eligible", "total"],
+            "properties": {
+              "candidate_id": { "type": "string", "minLength": 1 },
+              "eligible": { "type": "boolean" },
+              "total": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "semantic_rejection_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "(candidate_count - eligible_count) / candidate_count. null iff candidate_count==0. Pessimistic default 0 counts only as 'no data', never as 'good'." },
+        "rejection_by_category": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 },
+          "description": "Count of ERROR-severity FAIL checks across all candidates, keyed by planner category (CELL_ROLE, MILESTONE_COVERAGE, MO_DEPENDENCY, SOURCE_CONSISTENCY, EXECUTABILITY, EVIDENCE_PLANNING, CLARITY). Identifies the most common planning mistake."
+        },
+        "critic_revision_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "1 if the selected plan required a refinement pass (refinement.performed && changed_fields non-empty), else 0. Per-run indicator of how often the selected plan needed correction." },
+        "final_guardrail_failure": { "type": "boolean", "description": "true iff final_quality.final_guardrail_status == FAIL." },
+        "fallback_used": { "type": "boolean", "description": "Mirrors final_quality.fallback_used." },
+        "diversity": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Candidate DIVERSITY signal (Improvement 2). Sampling surfaces alternatives; agreement is NOT proof. Records whether the candidates were genuinely different rather than repeating one output.",
+          "required": ["distinct_selection_scores", "all_identical"],
+          "properties": {
+            "distinct_selection_scores": { "type": "integer", "minimum": 0, "description": "Number of distinct total-score values across candidates (a crude spread indicator)." },
+            "distinct_eligible_outcomes": { "type": ["integer", "null"], "minimum": 0, "description": "Number of distinct (eligible, blocking-category-set) shapes across candidates. Higher = the candidates failed/passed for different reasons." },
+            "all_identical": { "type": "boolean", "description": "true iff every candidate shares the same score AND the same eligibility+blocking-category set (i.e. sampling produced no real diversity — treat agreement with suspicion, never as independent confirmation)." }
+          }
+        },
+        "refinement_delta": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "description": "Paired before/after summary of the single refinement pass (Improvement 3), for debugging when a refinement accidentally changes intent. null iff no refinement was performed.",
+          "required": ["changed_fields", "critiques_resolved", "critiques_unresolved"],
+          "properties": {
+            "changed_fields": { "type": "array", "items": { "type": "string" }, "description": "Fields the refinement modified (from refinement.changed_fields)." },
+            "critiques_resolved": { "type": "array", "items": { "type": "string" }, "description": "Critique IDs addressed by the refinement (critic critiques minus refinement.unresolved_critiques)." },
+            "critiques_unresolved": { "type": "array", "items": { "type": "string" }, "description": "Critique IDs left unresolved (preserved uncertainty)." }
+          }
+        },
+        "computed_at": { "type": ["string", "null"], "description": "ISO-8601 timestamp the orchestrator populated this block." }
+      }
+    },
+
+    "rca_quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "OPTIONAL. PASSIVE engineering-confidence roll-up of the RCA Quality Pipeline (§RCA.5). The orchestrator OWNS this block and populates it DETERMINISTICALLY from results/rca-quality/rca-final-quality.json. It NEVER authorizes a fix — fix_validator_authorization is always PENDING here; the deterministic Fix Validator (§F) is the sole authorizer. Counts/rates are the PRIMARY signal; LLM-reported confidence is never the sole quality metric.",
+      "required": ["status", "iteration", "candidate_count", "eligible_count", "selected_candidate_id", "selected_score", "fix_validator_authorization", "computed_at"],
+      "properties": {
+        "status": { "type": "string", "enum": ["PASS", "STOP"], "description": "Mirrors rca-final-quality.json.status." },
+        "iteration": { "type": "integer", "minimum": 1, "description": "RCA iteration this pipeline ran for (evidence_package.iteration)." },
+        "candidate_count": { "type": "integer", "minimum": 0 },
+        "eligible_count": { "type": "integer", "minimum": 0, "description": "Candidates with 0 blocking evidence/fix failures. eligible_count <= candidate_count." },
+        "selected_candidate_id": { "type": ["string", "null"] },
+        "selected_score": { "type": ["integer", "null"], "minimum": 0, "description": "Total score of the selected candidate (3*i_pathway+2*i_fix+i_evidence)." },
+        "score_distribution": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["candidate_id", "eligible", "total"],
+            "properties": {
+              "candidate_id": { "type": "string", "minLength": 1 },
+              "eligible": { "type": "boolean" },
+              "total": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "evidence_pathway_rejection_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Fraction of candidates with a blocking FAILURE_PATHWAY ERROR-FAIL. Identifies unsupported causal reasoning. null iff candidate_count==0." },
+        "fix_alignment_rejection_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Fraction of candidates with a blocking FIX_ALIGNMENT ERROR-FAIL (fix does not address the root cause). null iff candidate_count==0." },
+        "semantic_rejection_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "(candidate_count - eligible_count) / candidate_count. null iff candidate_count==0." },
+        "rejection_by_category": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 },
+          "description": "Count of ERROR-severity FAIL checks across all candidates, keyed by RCA category (FAILURE_PATHWAY, EVIDENCE_REFERENCE, EVIDENCE_CATEGORY, ROOT_CAUSE_SUPPORT, FIX_ALIGNMENT, FIX_SCOPE, CONTRADICTION)."
+        },
+        "evidence_citation_coverage": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "OPTIONAL. Fraction of the selected RCA's claims/pathway steps that carry >=1 evidence_ref. null when not computable from the artifact." },
+        "confidence_downgrade": { "type": "boolean", "description": "true iff the refinement/critic lowered the selected root-cause confidence or preserved it at MEDIUM/INFERRED to avoid overclaiming (detected from refinement.changed_fields touching root_cause/confidence, or a critic EVIDENCE_CERTAINTY critique). Measures how often the Critic caught overclaiming." },
+        "critic_revision_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "1 if the selected RCA required a refinement pass, else 0." },
+        "final_guardrail_failure": { "type": "boolean", "description": "true iff final_quality.final_guardrail_status == FAIL." },
+        "fallback_used": { "type": "boolean" },
+        "fix_validator_authorization": { "type": "string", "enum": ["PENDING"], "description": "ALWAYS 'PENDING'. The RCA quality pipeline NEVER authorizes a fix — only the deterministic Fix Validator (§F) does. This field exists to make that boundary explicit in the metrics record." },
+        "diversity": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Candidate DIVERSITY signal (Improvement 2). CRITICAL for RCA: three candidates repeating the SAME unsupported explanation must NOT be treated as independent confirmation.",
+          "required": ["distinct_selection_scores", "all_identical"],
+          "properties": {
+            "distinct_selection_scores": { "type": "integer", "minimum": 0 },
+            "distinct_perspectives": { "type": ["integer", "null"], "minimum": 0, "description": "Number of distinct candidate perspectives (EVIDENCE_FIRST / CONFIG_MO_SEQUENCE / ALTERNATIVE_CONTRADICTION) actually present." },
+            "distinct_eligible_outcomes": { "type": ["integer", "null"], "minimum": 0 },
+            "all_identical": { "type": "boolean", "description": "true iff all candidates share the same score AND eligibility+blocking-category shape (no real diversity — do not treat as corroboration)." }
+          }
+        },
+        "refinement_delta": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "description": "Paired before/after summary of the single RCA refinement pass (Improvement 3). null iff no refinement was performed.",
+          "required": ["changed_fields", "critiques_resolved", "critiques_unresolved"],
+          "properties": {
+            "changed_fields": { "type": "array", "items": { "type": "string" } },
+            "evidence_refs_added": { "type": "array", "items": { "type": "string" }, "description": "Evidence refs the refinement added (must stay empty unless real new evidence exists)." },
+            "evidence_refs_removed": { "type": "array", "items": { "type": "string" }, "description": "Evidence refs removed (must not silently drop contradictory evidence)." },
+            "critiques_resolved": { "type": "array", "items": { "type": "string" } },
+            "critiques_unresolved": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "computed_at": { "type": ["string", "null"] }
+      }
+    },
+
+    "command_loop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total_commands", "successful_commands", "execution_success_rate", "attempts"],
+      "properties": {
+        "total_commands": { "type": "integer", "minimum": 0 },
+        "successful_commands": { "type": "integer", "minimum": 0 },
+        "execution_success_rate": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "successful_commands / total_commands across ALL attempts (0-1). NOT an average of per-attempt rates — that would misweight attempts running different command counts. null only when total_commands=0."
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["attempt", "commands", "total_commands", "successful_commands", "attempt_success_rate"],
+            "properties": {
+              "attempt": { "type": "integer", "minimum": 1 },
+              "commands": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["command_index", "command_intent", "exit_code", "success", "timestamp"],
+                  "properties": {
+                    "command_index": { "type": "integer", "minimum": 1 },
+                    "command_intent": { "type": "string", "minLength": 1 },
+                    "exit_code": {
+                      "type": ["integer", "null"],
+                      "description": "Process exit code = EXECUTION health only (did the process run/crash?). NOT feature success. null when the command was blocked before execution (e.g. Security REJECTED)."
+                    },
+                    "success": {
+                      "type": "boolean",
+                      "description": "Execution success (exit_code==0 and command actually executed). A command can be healthy-but-unsuccessful; feature correctness is the analyzer's job, not this flag."
+                    },
+                    "timestamp": { "type": "string", "minLength": 1 }
+                  }
+                }
+              },
+              "total_commands": { "type": "integer", "minimum": 0 },
+              "successful_commands": { "type": "integer", "minimum": 0 },
+              "attempt_success_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+            }
+          }
+        }
+      }
+    },
+
+    "command_integrity_metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "OPTIONAL. PASSIVE, categorical-first engineering-confidence roll-up of the per-command Command Integrity Auditor (§C3) and Command Security Validator (§C2) results, aggregated from command_history_attempt_{n}.jsonl. Categorical counts and derived rates are the PRIMARY, explainable metrics (a numeric quality_score is secondary). This block NEVER establishes the feature verdict and NEVER gates routing; the orchestrator OWNS the measurement.",
+      "required": ["commands_generated", "commands_executed", "commands_blocked", "alignment_counts", "rates"],
+      "properties": {
+        "commands_generated": { "type": "integer", "minimum": 0, "description": "Total command contracts produced across all attempts." },
+        "commands_executed":  { "type": "integer", "minimum": 0, "description": "Commands that actually executed (Schema VALID and Security APPROVED)." },
+        "commands_blocked":   { "type": "integer", "minimum": 0, "description": "Commands stopped before execution by the Security Validator (REJECTED)." },
+        "alignment_counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Categorical alignment tally derived from each command's integrity band. HIGH->aligned, MEDIUM->partially_aligned, LOW->deviated, CRITICAL_ALIGNMENT_DEVIATION->unrelated, UNKNOWN/null->inconclusive.",
+          "required": ["aligned", "partially_aligned", "deviated", "unrelated", "inconclusive"],
+          "properties": {
+            "aligned":           { "type": "integer", "minimum": 0 },
+            "partially_aligned": { "type": "integer", "minimum": 0 },
+            "deviated":          { "type": "integer", "minimum": 0 },
+            "unrelated":         { "type": "integer", "minimum": 0 },
+            "inconclusive":      { "type": "integer", "minimum": 0 }
+          }
+        },
+        "rates": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Derived, explainable rates in [0,1]. null when the denominator is 0. These are the defensible primary metrics.",
+          "required": ["plan_alignment_rate", "mo_scope_compliance_rate", "milestone_alignment_rate", "security_block_rate"],
+          "properties": {
+            "plan_alignment_rate":      { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "commands whose integrity band is HIGH (aligned) / commands_executed." },
+            "mo_scope_compliance_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "commands whose integrity mo_alignment != FAIL / commands_executed." },
+            "milestone_alignment_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "commands whose integrity milestone_alignment != FAIL / commands_executed." },
+            "security_block_rate":      { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "commands_blocked / commands_generated." }
+          }
+        },
+        "attempts": {
+          "type": "array",
+          "description": "Per-attempt breakdown of the same categorical counts.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["attempt", "commands_generated", "commands_executed", "commands_blocked", "alignment_counts"],
+            "properties": {
+              "attempt": { "type": "integer", "minimum": 1 },
+              "commands_generated": { "type": "integer", "minimum": 0 },
+              "commands_executed":  { "type": "integer", "minimum": 0 },
+              "commands_blocked":   { "type": "integer", "minimum": 0 },
+              "alignment_counts": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["aligned", "partially_aligned", "deviated", "unrelated", "inconclusive"],
+                "properties": {
+                  "aligned":           { "type": "integer", "minimum": 0 },
+                  "partially_aligned": { "type": "integer", "minimum": 0 },
+                  "deviated":          { "type": "integer", "minimum": 0 },
+                  "unrelated":         { "type": "integer", "minimum": 0 },
+                  "inconclusive":      { "type": "integer", "minimum": 0 }
+                }
+              }
+            }
+          }
+        },
+        "lowest_quality_score":  { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Secondary: lowest per-command integrity quality_score observed (audit only)." },
+        "average_quality_score": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Secondary: mean per-command integrity quality_score (audit only)." },
+        "computed_at": { "type": ["string", "null"] }
+      }
+    },
+
+    "deviation_metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "OPTIONAL. Present only when the Controlled Plan Deviation Loop (§2.1.3) produced at least one deviation proposal. PASSIVE engineering-confidence context: it records how the intra-attempt deviation mechanism behaved and NEVER establishes the feature verdict. The LLM SUPPLIES the proposal; the orchestrator OWNS these measurements. Quality is expressed as deterministic booleans, not an LLM score.",
+      "required": ["proposals", "approved", "rejected", "executed", "successful", "failed"],
+      "properties": {
+        "proposals": { "type": "integer", "minimum": 0 },
+        "approved": { "type": "integer", "minimum": 0 },
+        "rejected": { "type": "integer", "minimum": 0 },
+        "executed": { "type": "integer", "minimum": 0 },
+        "successful": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "approval_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "approved / proposals; null when proposals=0." },
+        "execution_success_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "successful / executed; null when executed=0." },
+        "deviation_recovery_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "approved deviations that recovered a failed step / approved; null when approved=0. Tells whether ReAct actually helped." },
+        "objective_preserved": { "type": ["boolean", "null"] },
+        "max_deviation_limit_reached": { "type": ["boolean", "null"] },
+        "oscillation_detected": { "type": ["boolean", "null"] },
+        "affected_steps": { "type": "array", "items": { "type": "string" } },
+        "affected_mos": { "type": "array", "items": { "type": "string" } },
+        "rejection_reasons": { "type": "array", "items": { "type": "string" } },
+        "quality": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "description": "Deterministic explainable booleans instead of an LLM 'deviation quality score'.",
+          "properties": {
+            "evidence_sufficient": { "type": ["boolean", "null"] },
+            "objective_preserved": { "type": ["boolean", "null"] },
+            "scope_valid": { "type": ["boolean", "null"] },
+            "security_validated": { "type": ["boolean", "null"] },
+            "plan_integrity_valid": { "type": ["boolean", "null"] },
+            "execution_success": { "type": ["boolean", "null"] }
+          }
+        },
+        "computed_at": { "type": ["string", "null"] }
+      }
+    },
+
+    "validation_retries": {
+      "type": "array",
+      "description": "OPTIONAL (PASSIVE). One record per agent-artifact whose OUTPUT gate REJECTed (a pure structural/engineering-rule/output-validation failure). Records the M-budget retry accounting so a schema/output REJECT is auditable and is separated from an ENGINEERING test failure. A record here NEVER means the feature failed; it means the artifact was malformed and regenerated. The orchestrator owns every field.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["agent", "iteration", "gate", "failure_class", "retries_used", "max_validation_retries", "outcome"],
+        "properties": {
+          "agent": { "type": "string", "enum": ["test-planner", "test-coder", "test-analyzer", "test-verifier", "semantic-evaluator", "test-report-generator", "test-rca-analyzer", "test-ticket-generator"] },
+          "iteration": { "type": "integer", "minimum": 1, "description": "Engineering iteration (attempt) during which the validation retries happened. Note: these retries do NOT advance the engineering iteration." },
+          "gate": { "type": "string", "enum": ["INPUT", "OUTPUT"], "description": "Which gate rejected. Structural/engineering/output-validation retries apply to both, but the M budget is primarily for OUTPUT regeneration." },
+          "failure_class": {
+            "type": "string",
+            "enum": ["INPUT_VALIDATION_FAILED", "OUTPUT_VALIDATION_FAILED"],
+            "description": "The validation failure class (distinct from ENGINEERING_TEST_FAILED, which is a valid-output feature FAIL and is NOT recorded here)."
+          },
+          "retries_used": { "type": "integer", "minimum": 0, "description": "How many regeneration retries were consumed for this artifact (<= max_validation_retries)." },
+          "max_validation_retries": { "type": "integer", "minimum": 0, "description": "M in effect for this record." },
+          "outcome": { "type": "string", "enum": ["RESOLVED", "ESCALATED"], "description": "RESOLVED = a subsequent regeneration passed the gate within M. ESCALATED = M exhausted -> STOP/CONTINUE per the agent's retry-exhausted rule (still NOT an engineering FAIL)." },
+          "violations": { "type": "array", "items": { "type": "string" }, "description": "The validator violation strings that triggered the retries (for traceability)." },
+          "computed_at": { "type": ["string", "null"] }
+        }
+      }
+    },
+
+    "step_failures": {
+      "type": "array",
+      "description": "OPTIONAL (PASSIVE, Gap 2). One normalized record per gate/agent outcome that the deterministic failure_classifier.py produced, so the three-way Validation-vs-Engineering separation (plus security/evidence/environment siblings) is a first-class queryable value instead of prose re-derived each time. Orchestrator-owned; append-only.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["agent", "iteration", "gate", "gate_result", "failure_class"],
+        "properties": {
+          "agent": { "type": "string", "minLength": 2 },
+          "iteration": { "type": "integer", "minimum": 1 },
+          "gate": { "type": "string", "enum": ["INPUT", "OUTPUT", "SECURITY", "DOWNLOAD", "ANALYZER_VERDICT", "VERIFIER_VERDICT", "ENVIRONMENT"] },
+          "gate_result": { "type": "string", "minLength": 1 },
+          "verdict": { "type": ["string", "null"], "enum": ["PASS", "FAIL", "INCONCLUSIVE", "RELIABLE", "UNRELIABLE", null] },
+          "failure_class": {
+            "type": "string",
+            "enum": ["NONE", "INPUT_VALIDATION_FAILED", "OUTPUT_VALIDATION_FAILED", "ENGINEERING_TEST_FAILED", "ANALYSIS_UNRELIABLE", "SECURITY_VIOLATION", "EVIDENCE_UNAVAILABLE", "ENVIRONMENT_FAILURE"]
+          },
+          "budget": { "type": ["string", "null"], "enum": ["M", "N", "NONE", null], "description": "Which retry budget this class draws from (traceability): M=validation retries, N=engineering iterations, NONE=hard-stop/recover (not budgeted)." },
+          "originating_stage": {
+            "type": ["string", "null"],
+            "enum": ["FEATURE_MD", "PLANNER", "CODER", "ENVIRONMENT", "NODE", "FEATURE_BUG", "UNKNOWN", null],
+            "description": "OPTIONAL quality-attribution dimension, copied verbatim from the RCA's root_cause.originating_stage when an RCA root-caused this failure. Lets the offline aggregator compute the feature.md-attributed failure rate WITHOUT re-opening each RCA. Only set from a gate-validated RCA output (Rule 6 ensures a FEATURE_MD stage rests on confirmed evidence); leave null for outcomes with no RCA attribution."
+          },
+          "detail": { "type": ["string", "null"] },
+          "computed_at": { "type": ["string", "null"] }
+        }
+      }
+    },
+
+    "analyzer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suggested_verdict", "confidence_score", "confidence_justification", "evidence_complete", "evidence", "log_download_success", "computed_at"],      "properties": {
+        "suggested_verdict": {
+          "type": ["string", "null"],
+          "enum": ["PASS", "FAIL", "INCONCLUSIVE", null],
+          "description": "The Analyzer-owned verdict (measures whether observed network behaviour satisfied the objective). Kept SEPARATE from command execution success."
+        },
+        "confidence_score": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Strength/consistency/completeness of observable evidence in the downloaded log (0-1). Not intuition. Interpretation bands: 0.90-1.00 strong, 0.75-0.89 good, 0.50-0.74 partial, 0.25-0.49 weak, 0.00-0.24 insufficient."
+        },
+        "confidence_justification": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "description": "Structured evidence references supporting the confidence (e.g. rrc_evidence, scell_configuration, traffic_pattern, contradictory_evidence[]). Required whenever confidence_score is non-null."
+        },
+        "evidence_complete": {
+          "type": ["boolean", "null"],
+          "description": "True only when every required evidence element for THIS objective was collected. Feeds the Evidence/Confidence Gate."
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": { "type": ["boolean", "null"] },
+          "properties": {
+            "rrc": { "type": ["boolean", "null"] },
+            "scell_configuration": { "type": ["boolean", "null"] },
+            "traffic": { "type": ["boolean", "null"] }
+          },
+          "description": "Per-required-evidence-element presence. F3: keyed by the promoted plan's positional ER ids (ER0..ERn-1) derived from evidence_requirements[], populated DETERMINISTICALLY by populate_analyzer_evidence.py from the VALIDATED results.json evidence_coverage. All present-and-true (and every plan ER covered) => evidence_complete may be true. The legacy feature-specific keys {rrc, scell_configuration, traffic} remain ACCEPTED for genuine legacy missions (additionalProperties allows either shape); new OBLIGATIONS missions are ER-keyed and gated by validate_test_analyzer.py."
+        },
+        "log_download_success": {
+          "type": ["boolean", "null"],
+          "description": "Hard evidence-quality metric. true ONLY when connection+remote-file-exists+download+decompression+local-file-exists+non-empty ALL succeeded (mirrors results/log-download-attempt_{attempt}.json). Never inferred from script exit code 0."
+        },
+        "evidence_computed_at": { "type": ["string", "null"], "description": "F3: when analyzer.evidence/evidence_complete were last derived by populate_analyzer_evidence.py (deterministic; not LLM-authored)." },
+        "computed_at": { "type": ["string", "null"] }
+      }
+    },
+
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "OPTIONAL. Present only when the Episodic Memory Layer is active (§1.2/§1.4/§RCA.-1/§(6)). PURELY ADDITIVE + PASSIVE engineering-confidence context: it records how the memory layer behaved and NEVER contributes to workflow_health_score, the feature verdict, reliability, or routing. Missing/unavailable memory is never a favourable default. The orchestrator OWNS every measurement; the LLM never computes similarity, applicability, contradiction, or a memory score.",
+      "required": ["available"],
+      "properties": {
+        "available": { "type": "boolean", "description": "true only when the memory store AND embedding service both responded at §1.2 bootstrap." },
+        "retrieval_attempted": { "type": ["boolean", "null"] },
+        "retrieval_success": { "type": ["boolean", "null"] },
+        "retrieval_latency_ms": { "type": ["number", "null"], "minimum": 0 },
+        "candidate_count": { "type": ["integer", "null"], "minimum": 0, "description": "Semantic Top-K candidates before deterministic filtering/rerank." },
+        "selected_count": { "type": ["integer", "null"], "minimum": 0, "description": "Top-20 applicable memories after filter/rerank (<= candidate_count)." },
+        "retrieval_ids": { "type": "array", "items": { "type": "string" } },
+        "similarity_scores": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "description": "Textual closeness only. SEPARATE from memory_confidence/applicability; high similarity does not imply engineering relevance." },
+        "applicability": { "type": "array", "items": { "type": "string", "enum": ["APPLICABLE", "NOT_APPLICABLE", "CONTRADICTED"] } },
+        "contradictions": { "type": "array", "items": { "type": "string" }, "description": "Memory ids labelled CONTRADICTED vs current live state (excluded from the Top-20)." },
+        "memory_used_by_planner": { "type": "array", "items": { "type": "string" } },
+        "memory_used_by_rca": { "type": "array", "items": { "type": "string" } },
+        "memory_stored": { "type": ["boolean", "null"], "description": "true only when the Episode Builder (§(6)) stored a validated episode. false on skip/failure (graceful degradation)." },
+        "memory_store_id": { "type": ["string", "null"] },
+        "bootstrap_error": { "type": ["string", "null"], "description": "Populated when available=false (e.g. store/embedding init failed). Non-fatal." },
+        "effectiveness": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "description": "Recorded only when data exists. Deterministic/structured — NOT an LLM-computed 'memory quality score'.",
+          "properties": {
+            "memory_avoidance": { "type": ["boolean", "null"], "description": "A retrieved known-failure pattern was explicitly addressed by the Planner and the failure was avoided." },
+            "repeated_failure": { "type": ["boolean", "null"], "description": "The same failure pattern recurred despite retrieval." },
+            "fix_reuse_success": { "type": ["boolean", "null"], "description": "A historical VALIDATED_RESOLUTION was reused and the Fix Validator PASSed." },
+            "rejected_fix_recurrence": { "type": ["boolean", "null"], "description": "A historically REJECTED_FIX was proposed again (especially valuable to flag)." }
+          }
+        },
+        "computed_at": { "type": ["string", "null"] }
+      }
+    },
+
+    "feature_author_eval": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "OPTIONAL. Present only when the Feature Author stage ran its independent-model second opinions (validate_feature_author.py --semantic --coherence). PURELY ADDITIVE + PASSIVE observability: it records how the two feature.md evaluators behaved and NEVER contributes to workflow_health_score, the feature verdict, reliability, or routing. Unattended-automation policy: only a CONFIDENT CONTRADICTED (semantic) or CONFIDENT INCOHERENT (coherence) hard-REJECTs the authoring gate; all softer findings are recorded here as non-blocking advisories. The orchestrator OWNS this block and copies it from validation/feature-semantic-evaluation.json and validation/feature-coherence-evaluation.json; a missing/UNAVAILABLE evaluator is recorded pessimistically (verdict null + available false), never a favourable default, and its path is added to workflow.missing_metrics[].",
+      "required": ["semantic", "coherence", "gate_block_fired"],
+      "properties": {
+        "semantic": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Deck-FAITHFULNESS evaluator (feature_semantic_evaluator.py) roll-up.",
+          "required": ["available", "verdict"],
+          "properties": {
+            "available": { "type": "boolean", "description": "true only when status=EVALUATED (the independent model returned a schema-valid judgment). false on UNAVAILABLE." },
+            "verdict": { "type": ["string", "null"], "enum": ["CONSISTENT", "UNSUPPORTED", "CONTRADICTED", "NOT_EVALUATED", null], "description": "semantic_verdict. null/NOT_EVALUATED when unavailable (pessimistic)." },
+            "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Model confidence in the verdict. null when unavailable." },
+            "blocked": { "type": "boolean", "description": "true iff this evaluator produced the hard CRITICAL [semantic] block (confident CONTRADICTED). A soft UNSUPPORTED/low-confidence finding is NON-BLOCKING and leaves this false." },
+            "unsupported_claim_count": { "type": ["integer", "null"], "minimum": 0, "description": "len(unsupported_claims). null when unavailable." },
+            "contradiction_count": { "type": ["integer", "null"], "minimum": 0, "description": "len(contradictions). null when unavailable." },
+            "unsupported_claims": { "type": "array", "items": { "type": "string" }, "description": "Verbatim soft findings recorded for trend analysis (non-blocking)." },
+            "contradictions": { "type": "array", "items": { "type": "string" } },
+            "failure_type": { "type": ["string", "null"], "enum": ["MODEL_UNAVAILABLE", "MALFORMED_OUTPUT", "TIMEOUT", null], "description": "Why no judgment was produced (set only when available=false)." },
+            "model": { "type": ["string", "null"], "description": "Independent model id/family (evaluator_version.model)." },
+            "prompt_version": { "type": ["string", "null"] }
+          }
+        },
+        "coherence": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Internal-COHERENCE evaluator (feature_coherence_evaluator.py) roll-up: Goal->Method->Verification->verdict + DERIVED reasoning.",
+          "required": ["available", "verdict"],
+          "properties": {
+            "available": { "type": "boolean", "description": "true only when status=EVALUATED. false on UNAVAILABLE." },
+            "verdict": { "type": ["string", "null"], "enum": ["COHERENT", "UNDERSPECIFIED", "INCOHERENT", "NOT_EVALUATED", null], "description": "coherence_verdict. null/NOT_EVALUATED when unavailable (pessimistic)." },
+            "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Model confidence in the verdict. null when unavailable." },
+            "blocked": { "type": "boolean", "description": "true iff this evaluator produced the hard CRITICAL [coherence] block (confident INCOHERENT). A soft UNDERSPECIFIED/low-confidence finding is NON-BLOCKING and leaves this false." },
+            "link_status": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Per-link status from link_findings (null for a link the model did not report; the hardened prompt requires all applicable links). Enables trend analysis of WHICH coherence link most often breaks.",
+              "properties": {
+                "GOAL_TO_METHOD": { "type": ["string", "null"], "enum": ["COHERENT", "UNDERSPECIFIED", "INCOHERENT", null] },
+                "METHOD_TO_VERIFICATION": { "type": ["string", "null"], "enum": ["COHERENT", "UNDERSPECIFIED", "INCOHERENT", null] },
+                "VERDICT_EVIDENCE": { "type": ["string", "null"], "enum": ["COHERENT", "UNDERSPECIFIED", "INCOHERENT", null] },
+                "STEP_MOTIVATION": { "type": ["string", "null"], "enum": ["COHERENT", "UNDERSPECIFIED", "INCOHERENT", null] },
+                "DERIVED_REASONING": { "type": ["string", "null"], "enum": ["COHERENT", "UNDERSPECIFIED", "INCOHERENT", null] }
+              }
+            },
+            "unmotivated_element_count": { "type": ["integer", "null"], "minimum": 0, "description": "len(unmotivated_elements). null when unavailable." },
+            "logic_break_count": { "type": ["integer", "null"], "minimum": 0, "description": "len(logic_breaks). null when unavailable." },
+            "unmotivated_elements": { "type": "array", "items": { "type": "string" }, "description": "Verbatim soft findings recorded for trend analysis (non-blocking)." },
+            "logic_breaks": { "type": "array", "items": { "type": "string" } },
+            "failure_type": { "type": ["string", "null"], "enum": ["MODEL_UNAVAILABLE", "MALFORMED_OUTPUT", "TIMEOUT", null] },
+            "model": { "type": ["string", "null"], "description": "Independent model id/family (evaluator_version.model)." },
+            "prompt_version": { "type": ["string", "null"] }
+          }
+        },
+        "gate_block_fired": { "type": "boolean", "description": "true iff EITHER evaluator produced a hard block (semantic.blocked OR coherence.blocked). A quick top-level flag for the observability layer; false means both checks were advisory-only this run." },
+        "computed_at": { "type": ["string", "null"], "description": "ISO-8601 timestamp the orchestrator populated this block." }
+      }
+    },
+
+    "semantic_eval": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "OPTIONAL. Present only when the V5.0 Semantic Evaluation Layer is active. The orchestrator copies the Semantic Evaluator's gated output here. PURELY ADDITIVE + PASSIVE to the FEATURE verdict: it can reduce trust in a PASS (via the Confidence/Evidence/Semantic Gate) but NEVER creates a verdict. raw_confidence is IMMUTABLE (copied from analyzer.confidence_score); semantic_adjusted_confidence is a SEPARATE derived operational metric = raw_confidence * consistency_score / 100 (NOT statistically calibrated confidence — calibration is measured offline by the Correlation Auditor). A missing/unavailable evaluator is recorded pessimistically (consistency_score null; the path is added to workflow.missing_metrics[]), never a favourable default.",
+      "required": ["status"],
+      "properties": {
+        "status": { "type": "string", "enum": ["PASS", "CONTINUE", "UNAVAILABLE"] },
+        "semantic_verdict": { "type": ["string", "null"], "enum": ["CONSISTENT", "INCONSISTENT", "INSUFFICIENT", "NOT_EVALUATED", null] },
+        "consistency_score": { "type": ["integer", "null"], "minimum": 0, "maximum": 100, "description": "Sum of the 8 rubric dimensions. null when status=UNAVAILABLE (missing metric, pessimistic)." },
+        "hallucination_risk": { "type": ["string", "null"], "enum": ["LOW", "MEDIUM", "HIGH", "UNKNOWN", null] },
+        "raw_confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "IMMUTABLE copy of analyzer.confidence_score. Never rewritten." },
+        "semantic_adjusted_confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Derived operational metric = raw_confidence * consistency_score / 100. Stored SEPARATELY; not the same as empirical calibration." },
+        "unsupported_claim_count": { "type": ["integer", "null"], "minimum": 0 },
+        "missing_evidence": { "type": "array", "items": { "type": "string" } },
+        "evaluator_available": { "type": ["boolean", "null"] },
+        "failure_type": { "type": ["string", "null"] },
+        "evaluator_version": { "type": ["object", "null"], "additionalProperties": true, "description": "evaluator/rubric/prompt/model[/golden_dataset] versions for traceability of the stored score." },
+        "gate_decision": { "type": ["string", "null"], "enum": ["ACCEPT", "SEMANTIC_REVIEW", "SEMANTIC_REJECT", "INCONCLUSIVE", "FALLBACK", null], "description": "The Confidence/Evidence/Semantic Gate outcome. Owned by the orchestrator, not the evaluator." },
+        "computed_at": { "type": ["string", "null"] }
+      }
+    },
+
+    "workflow_health_score": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["coverage", "execution_rate", "log_ok", "analyzer_confidence", "score", "computed_at"],
+      "properties": {
+        "coverage": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "0-100 (planner.coverage_score)." },
+        "execution_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "0-100 (command_loop.execution_success_rate * 100)." },
+        "log_ok": { "type": ["number", "null"], "enum": [0, 100, null], "description": "0 or 100 (analyzer.log_download_success)." },
+        "analyzer_confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "0-100 (analyzer.confidence_score * 100). Retained for backward compatibility / audit; in the V5 formula the confidence contribution is evidence_adjusted_confidence (see below)." },
+        "semantic_consistency": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "V5 (optional). 0-100 (semantic_eval.consistency_score). Missing/UNAVAILABLE => pessimistic 0 and recorded in workflow.missing_metrics[]." },
+        "evidence_adjusted_confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "V5 (optional). 0-100 (semantic_eval.semantic_adjusted_confidence * 100, else analyzer.confidence_score * 100). Labeled an OPERATIONAL metric, NOT statistical calibration (which the Correlation Auditor measures offline). Kept distinct from semantic_consistency to avoid double-counting." },
+        "formula_version": { "type": ["string", "null"], "enum": ["v4", "v5", null], "description": "v4 = 0.25*coverage + 0.35*execution_rate + 0.10*log_ok + 0.30*analyzer_confidence. v5 = 0.20*coverage + 0.25*execution_rate + 0.10*log_ok + 0.25*semantic_consistency + 0.20*evidence_adjusted_confidence (semantic_consistency and evidence_adjusted_confidence are independent inputs — no double-count)." },
+        "score": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Deterministic weighted WORKFLOW-QUALITY indicator (see formula_version). NOT the feature verdict — a FAIL feature can have a high health score and vice-versa. Health also NEVER encodes semantic PASS/FAIL authority."
+        },
+        "computed_at": { "type": ["string", "null"] }
+      }
+    },
+
+    "final_status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["test_verdict", "workflow_status", "completed_attempt", "computed_at"],
+      "properties": {
+        "test_verdict": {
+          "type": ["string", "null"],
+          "enum": ["PASS", "FAIL", "INCONCLUSIVE", null],
+          "description": "The feature result (from the validated Analyzer/Verifier). Distinct from workflow_status and from workflow_health_score."
+        },
+        "workflow_status": {
+          "type": ["string", "null"],
+          "enum": ["PASS", "CONTINUE", "STOP", "COMPLETE", "SKIPPED", null],
+          "description": "The orchestrator/agent terminal status."
+        },
+        "completed_attempt": { "type": ["integer", "null"], "minimum": 1 },
+        "computed_at": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

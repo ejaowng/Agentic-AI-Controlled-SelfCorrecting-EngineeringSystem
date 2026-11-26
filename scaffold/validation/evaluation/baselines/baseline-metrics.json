@@ -1,0 +1,25 @@
+{
+  "baseline_version": "v1.0-placeholder",
+  "description": "PLACEHOLDER drift baseline for the Outcome Correlation & Calibration Auditor. This is NOT an established baseline: all verdict_metrics are null, so correlation_auditor.py falls back to the absolute false-pass floor only until a real baseline is populated from human/trusted ground-truth labels via populate_baseline.py. populate_baseline.py will overwrite this file WITHOUT --force precisely because established_from == 'placeholder'.",
+  "established_from": "placeholder",
+  "sample_size": 0,
+  "verdict_metrics": {
+    "accuracy": null,
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "false_pass_rate": null,
+    "false_fail_rate": null
+  },
+  "calibration": {
+    "ece": null,
+    "brier_score": null
+  },
+  "semantic_metrics": {
+    "mean_score": null,
+    "mean_absolute_error": null
+  },
+  "evaluator_failure_rate": null,
+  "established_at": null,
+  "notes": "false_pass_rate (FP-PASS / all actual FAIL) is the safety-critical metric. Replace this placeholder by running: python3 ingest_ground_truth.py build --out correlation-auditor-input.json; python3 populate_baseline.py --input correlation-auditor-input.json --out evaluation/baselines/baseline-metrics.json --min-runs 5. Baselines are built from human/trusted labels only, never the workflow's own unverified verdicts."
+}

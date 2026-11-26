@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pm-sample-schema",
+  "title": "Per-carrier PM counter sample (one JSON object per JSONL line)",
+  "description": "FEATURE-INDEPENDENT schema for ONE periodic PM-counter sample written by the reusable collector (scaffold/pm_sample_collect.py) and read back by the Analyzer-side calculator (scaffold/validation/pm_throughput.py). Each carrier's samples are stored in a SEPARATE JSONL file (one sample object per line); samples from different carriers are never mixed. The schema names NO feature, counter, cell, node, carrier, or interval — all of those are runtime VALUES carried in the fields, not fixed here. Raw pget output is preserved verbatim so the Analyzer can re-derive the value without trusting the collector. Timestamps use an UNAMBIGUOUS basis: epoch seconds (float) plus ISO-8601 UTC, captured immediately BEFORE and immediately AFTER the pget read to bound collection latency.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "carrier_id", "counter_name", "mo", "node", "ts_before_epoch", "ts_after_epoch", "status"],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "pm-sample/v1",
+      "description": "Schema identifier/version for this sample line."
+    },
+    "carrier_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Runtime carrier identity this sample belongs to (e.g. a role/label chosen at run time). The collector writes one file per carrier_id; the calculator rejects a file whose lines disagree on carrier_id (no cross-carrier mixing)."
+    },
+    "counter_name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The PM counter read (runtime-selected; not fixed by this schema)."
+    },
+    "unit": {
+      "type": "string",
+      "description": "The counter's MOM unit (e.g. 'bytes'). Drives unit_scale in the calculator (bytes -> x8 for bits). A missing/unknown unit makes the calculator unable to assert a bit-rate scale and is surfaced, not guessed."
+    },
+    "mo": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The MO / cell identity the counter was read from (runtime value)."
+    },
+    "cell": {
+      "type": "string",
+      "description": "Optional cell identity recorded alongside the MO (e.g. an NR CGI / cell label) when the collector is given --cell. Advisory evidence; the MO field remains the authoritative read target."
+    },
+    "node": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The node the MO lives on (runtime value)."
+    },
+    "value": {
+      "type": ["integer", "number", "null"],
+      "description": "The counter value parsed from the pget output. null when status != OK (the raw output is still preserved)."
+    },
+    "ts_before_epoch": {
+      "type": "number",
+      "description": "Epoch seconds (unambiguous basis) captured immediately BEFORE the pget read."
+    },
+    "ts_after_epoch": {
+      "type": "number",
+      "description": "Epoch seconds captured immediately AFTER the pget read. ts_after_epoch >= ts_before_epoch; the gap bounds this sample's collection latency."
+    },
+    "ts_before_iso": {
+      "type": "string",
+      "description": "ISO-8601 UTC string corresponding to ts_before_epoch (human-readable cross-check)."
+    },
+    "ts_after_iso": {
+      "type": "string",
+      "description": "ISO-8601 UTC string corresponding to ts_after_epoch."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["OK", "READ_ERROR", "PARSE_ERROR", "TIMEOUT"],
+      "description": "Collection status for this sample. Only OK samples carry a usable value; the calculator treats non-OK samples as gaps (never silently bridged)."
+    },
+    "pget_command": {
+      "type": "string",
+      "description": "The exact pget command issued for this sample."
+    },
+    "raw_output": {
+      "type": "string",
+      "description": "Verbatim pget stdout for this sample, so the Analyzer can re-parse the value independently of the collector's parse."
+    },
+    "sample_index": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Monotonic index within this carrier's file (0-based), for stable evidence citation."
+    }
+  }
+}

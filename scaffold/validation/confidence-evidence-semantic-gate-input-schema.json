@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "confidence-evidence-semantic-gate-input-schema",
+  "title": "Confidence / Evidence / Semantic Gate Input (V5.0)",
+  "description": "Input contract for the deterministic Confidence/Evidence/Semantic Gate (validate_confidence_evidence_semantic_gate.py). The Gate runs AFTER the Semantic Evaluation Validator and combines the (already produced) Analyzer verdict, Test Verifier reliability, evidence completeness, Analyzer confidence, and the Semantic Evaluator result into ONE deterministic routing decision. It NEVER re-parses the trace, re-judges reasoning, or produces a new feature verdict; it only decides whether a PASS may be ACCEPTED now, or whether the loop must CONTINUE / go to RCA. The Gate points at existing artifacts on disk so it cross-checks real files rather than trusting copied-through fields. Missing/malformed metrics apply their pessimistic default and are recorded, never treated as favourable.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iteration",
+    "analyzer_output",
+    "verifier_output",
+    "semantic_evaluation"
+  ],
+  "properties": {
+    "iteration": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Current workflow attempt. All referenced artifacts must belong to this iteration."
+    },
+    "attempts_exhausted": {
+      "type": "boolean",
+      "default": false,
+      "description": "Orchestrator-owned: true when the M semantic validation-attempt budget is spent. Governs the UNAVAILABLE / review deterministic fallback (RETRY_SEMANTIC while attempts remain; RCA once exhausted). May be computed by the engine from (semantic_retry + 1) >= max_validation_retries when those are supplied."
+    },
+    "semantic_retry": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Optional: how many semantic validation attempts have ALREADY been made in this SEMANTIC_EVALUATION entry (0 on the first attempt; from workflow-state.json). When present with max_validation_retries, the Gate derives attempts_exhausted = (semantic_retry + 1) >= max_validation_retries. These attempts NEVER consume an engineering iteration N."
+    },
+    "max_validation_retries": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Optional: M, the TOTAL number of semantic validation attempts allowed (initial attempt + retries), orchestrator-owned; the AI may not widen it."
+    },
+    "thresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Orchestrator-owned INITIAL ENGINEERING thresholds (not scientifically established constants; calibrate offline against the golden dataset). Defaults are applied by the Gate when omitted.",
+      "properties": {
+        "semantic_pass_threshold": { "type": "integer", "minimum": 0, "maximum": 100, "default": 80, "description": "SEMANTIC_PASS_THRESHOLD. consistency_score >= this is required (with a semantic status=PASS) to be eligible for ACCEPT." },
+        "semantic_review_threshold": { "type": "integer", "minimum": 0, "maximum": 100, "default": 70, "description": "SEMANTIC_REVIEW_THRESHOLD. consistency_score in [review, pass) routes to SEMANTIC_REVIEW; below review routes to SEMANTIC_REJECT (RCA)." },
+        "confidence_threshold": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.70, "description": "CONFIDENCE_THRESHOLD. Analyzer confidence_score (metrics.json analyzer.confidence_score, 0-1) must be >= this to ACCEPT a PASS. Operational, not empirically calibrated." }
+      }
+    },
+    "analyzer_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "description": "Pointer to results/test-analyzer-output.json. The Gate reads verdict from here (copied through by everyone downstream).",
+      "properties": {
+        "path": { "type": "string", "minLength": 1 }
+      }
+    },
+    "verifier_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "description": "Pointer to results/test-verifier-output.json. The Gate reads verification_status (reliability) from here.",
+      "properties": {
+        "path": { "type": "string", "minLength": 1 }
+      }
+    },
+    "semantic_evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "description": "Pointer to results/semantic-evaluation.json (already accepted by validate_semantic_evaluator.py --output). The Gate reads status/consistency_score/semantic_verdict/unsupported_claims/missing_evidence/contradicting_evidence from here.",
+      "properties": {
+        "path": { "type": "string", "minLength": 1 }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional pointer to results/metrics.json. When present the Gate reads analyzer.confidence_score and analyzer.evidence_complete for the Confidence/Evidence part of the decision. When absent (or the fields are null/malformed) the Gate applies the pessimistic default (confidence 0 / evidence incomplete) and records it in missing_metrics.",
+      "properties": {
+        "path": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

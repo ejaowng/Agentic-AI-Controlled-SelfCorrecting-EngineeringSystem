@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-coder-output-schema",
+  "title": "Test Coder Output",
+  "description": "Strict structural contract for the Test Coder's structured output. The coder MUST NOT simply return status=CONTINUE; it must emit this object so its execution can be schema- and evidence-validated. Semantic rules (planned-step->executed-step->evidence, before/after state for every environment change, log generated, artifact paths exist) are enforced by validate_test_coder.py in addition to this structural schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "iteration",
+    "execution",
+    "environment_changes",
+    "logs",
+    "artifacts",
+    "execution_evidence"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["CONTINUE", "PASS", "STOP"],
+      "description": "Coder outcome status as defined by the workflow. The coder normally returns CONTINUE; STOP is used when execution could not proceed (e.g., input/environment invalid)."
+    },
+    "iteration": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Iteration this execution belongs to; must match the plan's iteration."
+    },
+
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["started", "completed", "steps_executed", "steps"],
+      "properties": {
+        "started":        { "type": "string", "minLength": 1, "description": "ISO-8601 start timestamp." },
+        "completed":      { "type": "string", "minLength": 1, "description": "ISO-8601 completion timestamp." },
+        "steps_executed": { "type": "integer", "minimum": 0 },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "description": "One entry per planned step. Every planned step must appear here with an execution status and an evidence reference.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["step_id", "planned", "executed", "execution_status", "evidence_ref"],
+            "properties": {
+              "step_id":         { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$" },
+              "planned":         { "const": true, "description": "This step came from the test plan (not invented by the coder)." },
+              "executed":        { "type": "boolean" },
+              "execution_status":{ "type": "string", "enum": ["SUCCESS", "FAILED", "SKIPPED"] },
+              "evidence_ref":    { "type": "string", "minLength": 1, "description": "Index/id into execution_evidence[] proving the step ran." },
+              "command":         { "type": "string" },
+              "notes":           { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+
+    "environment_changes": {
+      "type": "array",
+      "description": "Every modification the coder made to the live environment. Each MUST carry before/after state so changes are auditable and reversible.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mo_name", "attribute", "before", "after", "step_id"],
+        "properties": {
+          "mo_name": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]*(=[^,\\s][^,]*)?(,[A-Za-z][A-Za-z0-9]*(=[^,\\s][^,]*)?)*$"
+          },
+          "attribute": { "type": "string", "minLength": 1 },
+          "before":    { "type": "string", "minLength": 1, "description": "Live value read BEFORE the change." },
+          "after":     { "type": "string", "minLength": 1, "description": "Live value read AFTER the change." },
+          "step_id":   { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$" },
+          "rollback_planned": { "type": "boolean" }
+        }
+      }
+    },
+
+    "logs": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Trace/log files produced during execution. At least one log must have been generated.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "generated"],
+        "properties": {
+          "path":       { "type": "string", "minLength": 1 },
+          "generated":  { "type": "boolean" },
+          "size_bytes": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+
+    "artifacts": {
+      "type": "array",
+      "description": "Non-log artifacts (scripts, .mos files, ps1 files, iperf output) produced during execution. Paths are validated to exist on disk.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "type"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "type": { "type": "string", "enum": ["mos_script", "ps1_script", "python_script", "iperf_output", "other"] }
+        }
+      }
+    },
+
+    "execution_evidence": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Concrete proof each action ran: command executed plus captured output snippet. Referenced by execution.steps[].evidence_ref.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "step_id", "command", "output_excerpt"],
+        "properties": {
+          "id":             { "type": "string", "minLength": 1, "description": "Stable id referenced by execution.steps[].evidence_ref." },
+          "step_id":        { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$" },
+          "command":        { "type": "string", "minLength": 1 },
+          "output_excerpt": { "type": "string", "minLength": 1 },
+          "artifact_ref":   { "type": "string" }
+        }
+      }
+    },
+
+    "traffic_window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start_epoch", "end_epoch"],
+      "description": "The ACTUAL OBSERVED data-transfer window (epoch seconds, UTC) during which traffic ran, recorded so the Analyzer can traffic-align the PM-counter throughput re-derivation (generate_test_analyzer_input._traffic_window_epochs reads exactly this shape). OPTIONAL at the schema level (non-throughput missions omit it); REQUIRED by validate_test_coder.py only for missions whose requirement inventory expresses a PM-counter throughput measurement intent. Must be the measured window, never a planned/inferred time.",
+      "properties": {
+        "start_epoch": { "type": "number", "description": "Observed traffic start, epoch seconds." },
+        "end_epoch":   { "type": "number", "description": "Observed traffic end, epoch seconds; must be > start_epoch." },
+        "source":      { "type": "string", "description": "Optional free-text note on how the window was observed (e.g. iperf3 interval timestamps / device clock)." }
+      }
+    },
+
+    "notes": { "type": "string" }
+  }
+}

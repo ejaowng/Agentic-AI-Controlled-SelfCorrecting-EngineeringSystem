@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feature-author-output-schema",
+  "title": "Feature Author Output (feature-extraction.json)",
+  "description": "Structural contract for the extraction manifest the Feature Author emits alongside feature.md. It records, per required section, the extracted value plus the verbatim source quotes it was grounded on. FEATURE-INDEPENDENT: no feature-specific fields. The gate (validate_feature_author.py --output) checks this manifest AND re-derives grounding against the real deck text, so a fabricated quote cannot pass.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "feature_doc", "feature_md", "feature_md_sha256", "sections"],
+  "properties": {
+    "knowledge_refs": {
+      "type": "array",
+      "description": "OPTIONAL auditable record of reusable KNOWLEDGE bodies rendered into feature.md (e.g. the throughput-measurement knowledge). Each entry records the id, version, and sha256 the author rendered, so a reviewer can confirm WHICH knowledge and version was used. Advisory/observability only — the deterministic [measurement-knowledge] gate independently re-selects and integrity-checks the knowledge from the catalog, so a wrong/absent knowledge_refs entry cannot fake coverage.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "version"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "version": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "source": { "type": "string", "description": "e.g. 'throughput-knowledge catalog'." }
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["PASS", "STOP"],
+      "description": "PASS = the author believes feature.md is complete and grounded. STOP = a required section could not be grounded in the deck; do NOT invent it."
+    },
+    "feature_doc": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path (relative to the mission dir) of the source feature doc the extraction came from."
+    },
+    "feature_md": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path (relative to the mission dir) of the generated feature.md."
+    },
+    "feature_md_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase hex sha256 of the exact feature.md bytes the author validated. The OUTPUT gate recomputes the hash of feature.md on disk and REJECTs if it differs, proving the published artifact is the one that passed validation (no post-approval edits)."
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "heading", "provenance", "grounded", "source_quotes"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z_]+$",
+            "description": "Must match a required_sections[].key from feature-sections.json."
+          },
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The exact level-2 heading text written into feature.md for this section."
+          },
+          "provenance": {
+            "type": "string",
+            "enum": ["SOURCE", "DERIVED", "CONFIG", "KNOWLEDGE", "PREFILLED", "UNRESOLVED", "UNKNOWN"],
+            "description": "Where the section's factual content comes from. SOURCE = explicitly stated in the feature doc; requires >=1 verbatim source_quote that is a real substring of the deck. DERIVED = a reasoned test-design decision inferred from documented facts; requires a 'reasoning' note AND >=1 supporting source_quote for the facts it was inferred from. CONFIG = taken from the mission configuration (mission.env); requires >=1 config_refs entry naming the mission.env key(s) used, and does NOT require a deck quote. KNOWLEDGE = taken from an approved technical reference (e.g. the log-collection profile catalog, the mission log mask, MOBasic.txt); requires 'reasoning' naming the reference and does NOT require a deck quote. PREFILLED = copied verbatim from the manually-authored TEST_GOAL_FILE (the human-owned test goal / scope limiter); the gate verifies the section matches that file and does NOT require a deck quote. UNRESOLVED = not established by any approved source; the author did NOT invent it. On a grounding_required section, UNRESOLVED (and the deprecated alias UNKNOWN) is a hard REJECT. UNKNOWN is a DEPRECATED alias for UNRESOLVED, retained for backward compatibility."
+          },
+          "config_refs": {
+            "type": "array",
+            "description": "Required when provenance is CONFIG: the mission.env key(s) the section's facts were taken from (e.g. 'IPERF_SERVER', 'LOG_PROFILE'). The gate verifies each named key exists in mission.env.",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "grounded": {
+            "type": "boolean",
+            "description": "True only when every factual claim in this section is backed by a source quote below. If grounding_required is false for this section, grounded may be true with an empty source_quotes."
+          },
+          "source_quotes": {
+            "type": "array",
+            "description": "Verbatim excerpts from the feature doc text that support this section. The gate verifies each is an actual substring of the extracted deck text.",
+            "items": { "type": "string", "minLength": 3 }
+          },
+          "reasoning": {
+            "type": "string",
+            "minLength": 10,
+            "description": "Required when provenance is DERIVED or KNOWLEDGE. For DERIVED: the explicit inference from the quoted source facts to the written claim. For KNOWLEDGE: the approved reference the content came from (e.g. 'repo log-collection profile RCA_CALL_FLOW', 'mission log mask CRGNB_Log.txt'). The gate rejects a DERIVED/KNOWLEDGE section with no reasoning."
+          },
+          "notes": { "type": "string" }
+        }
+      }
+    }
+  }
+}

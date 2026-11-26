@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cmd-integrity-auditor-output-schema",
+  "title": "Command Integrity Auditor Output",
+  "description": "PASSIVE, observational output for a single command. This gate NEVER blocks execution — it produces a quality_score and alignment findings that are recorded into command history and surfaced to later agents. Even a CRITICAL_ALIGNMENT_DEVIATION does not stop execution (Security is the only component that stops unsafe commands). The Auditor may only RECOMMEND a milestone transition; the orchestrator alone confirms advancement from execution evidence. Score bands are metrics, not routing decisions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "iteration", "sequence", "quality_score", "alignment", "target_milestone"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["OBSERVED"],
+      "description": "Always OBSERVED. The Auditor never returns a value that stops execution."
+    },
+    "iteration": { "type": "integer", "minimum": 1 },
+    "sequence":  { "type": "integer", "minimum": 1 },
+    "quality_score": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Alignment metric in [0,1], or null when integrity input was invalid (still non-blocking). Bands: 0.80-1.00 HIGH, 0.60-0.79 MEDIUM, <0.60 LOW."
+    },
+    "alignment": {
+      "type": "string",
+      "enum": ["HIGH", "MEDIUM", "LOW", "CRITICAL_ALIGNMENT_DEVIATION", "UNKNOWN"],
+      "description": "Categorical alignment. CRITICAL_ALIGNMENT_DEVIATION flags a command fundamentally incompatible with the plan step, but still does NOT block execution."
+    },
+    "target_milestone": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The milestone this command targeted (echoed from the command contract)."
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The five static alignment checks (A-E). Each PASS/WARN/FAIL is a metric only.",
+      "properties": {
+        "milestone_alignment":       { "type": "string", "enum": ["PASS", "WARN", "FAIL"] },
+        "mo_alignment":              { "type": "string", "enum": ["PASS", "WARN", "FAIL"] },
+        "operation_alignment":       { "type": "string", "enum": ["PASS", "WARN", "FAIL"] },
+        "parameter_alignment":       { "type": "string", "enum": ["PASS", "WARN", "FAIL"] },
+        "execution_intent_alignment":{ "type": "string", "enum": ["PASS", "WARN", "FAIL"] }
+      }
+    },
+    "execution_observation": {
+      "type": "string",
+      "enum": ["EXPECTED_STATE_OBSERVED", "EXPECTED_STATE_NOT_OBSERVED", "NOT_EVALUATED"],
+      "description": "POST-EXECUTION traceability only (expected_observation vs actual). NOT_EVALUATED for the PRE-EXECUTION static checkpoint. This is traceability, not a test verdict — the Test Analyzer remains the verdict authority."
+    },
+    "missing_elements":    { "type": "array", "items": { "type": "string" }, "description": "Plan elements the command was expected to touch but did not." },
+    "unexpected_elements": { "type": "array", "items": { "type": "string" }, "description": "Elements the command touched that the current milestone did not call for." },
+    "milestone_recommendation": {
+      "type": ["string", "null"],
+      "description": "OPTIONAL advisory milestone id the Auditor thinks may now be complete. Advisory only — the orchestrator confirms advancement from execution evidence. null when no recommendation."
+    },
+    "reason": { "type": "string", "description": "Short human-readable rationale for the score/alignment." }
+  }
+}

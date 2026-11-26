@@ -1,0 +1,19 @@
+# NRCellDU PM Counters
+
+pmMacVolDl
+pmMacOffloadVolDlSCell
+pmMacOffloadVolDlSCellExt
+pmMacVolDlSCell        
+pmMacVolDlSCellExt
+pmMacPduVolDlUeSCell
+pmMacPduVolDlUePCell
+
+# NRCellCU PM Counters
+
+pmCaConfigDlSamp 
+pmEndcCaConfigAtt
+pmEndcCaConfigSucc
+pmEndcCaDeconfigAtt
+pmEndcCaDeconfigSucc
+pmCaConfigDlSumEndcDist
+

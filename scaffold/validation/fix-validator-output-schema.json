@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fix-validator-output-schema",
+  "title": "Fix Validator Output",
+  "description": "Strict structural contract for the deterministic Fix Validator's decision. The Fix Validator authorizes (or blocks) an RCA-proposed fix from entering the retry loop. It does NOT decide whether the RCA was correct and it does NOT prove the fix works — an APPROVED result means only that the change satisfies the deterministic safety boundaries. Whether the fix actually resolves the failure is determined afterward by the Test Coder execution and the Test Analyzer. Semantic rules (status<->checks consistency; changes counted as (MO,parameter) tuples not markdown lines; any FAIL check forces REJECTED; every change is grounded in the RCA fix suggestion) are enforced by fix_validator.py in addition to this structural schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "iteration",
+    "fix_source",
+    "checks",
+    "decision"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["APPROVED", "REJECTED"],
+      "description": "APPROVED = all deterministic checks passed; the Test Coder MAY apply the fix. REJECTED = at least one check failed; the loop HARD-STOPS and the Ticket Generator runs. Must equal decision.status."
+    },
+    "iteration": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Iteration the fix would be applied in; must match the input iteration."
+    },
+
+    "fix_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The RCA output whose fix suggestion was validated.",
+      "required": ["rca_iteration"],
+      "properties": {
+        "rca_iteration": { "type": "integer", "minimum": 1, "description": "Iteration of the RCA output that proposed the fix." },
+        "fix_id":        { "type": "string", "description": "Identifier / reference of the specific fix suggestion validated (e.g. 'H1', 'FIX-001')." }
+      }
+    },
+
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The four deterministic checks. Each carries its own PASS/FAIL and machine-checkable detail. Any FAIL forces status=REJECTED.",
+      "required": ["change_delta", "oscillation", "static_mo_rules", "fix_consistency"],
+      "properties": {
+
+        "change_delta": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Check 1 — Change-Delta Bounding. Counts DISTINCT (MO, parameter) changes between original_test_plan and current_test_plan (NOT markdown line diffs). PASS iff changed_parameters <= maximum_allowed.",
+          "required": ["status", "changed_parameters", "maximum_allowed", "changes"],
+          "properties": {
+            "status":             { "type": "string", "enum": ["PASS", "FAIL"] },
+            "changed_parameters": { "type": "integer", "minimum": 0 },
+            "maximum_allowed":    { "type": "integer", "minimum": 1 },
+            "changes": {
+              "type": "array",
+              "description": "Normalized (MO, parameter, value) deltas from the immutable original plan.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["mo", "parameter", "change_type"],
+                "properties": {
+                  "mo":          { "type": "string", "minLength": 1 },
+                  "parameter":   { "type": "string", "minLength": 1 },
+                  "original":    { "type": ["string", "number", "boolean", "null"] },
+                  "proposed":    { "type": ["string", "number", "boolean", "null"] },
+                  "change_type": { "type": "string", "enum": ["ADD", "MODIFY", "REMOVE"] }
+                }
+              }
+            }
+          }
+        },
+
+        "oscillation": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Check 2 — Oscillation Detection. Compares the proposed plan against previous_iteration_plan for parameters that toggle back to a value used immediately before the previous change (A->B->A). PASS iff oscillation_count <= threshold.",
+          "required": ["status", "oscillation_count", "threshold"],
+          "properties": {
+            "status":            { "type": "string", "enum": ["PASS", "FAIL"] },
+            "oscillation_count": { "type": "integer", "minimum": 0 },
+            "threshold":         { "type": "integer", "minimum": 0 },
+            "oscillating_parameters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["mo", "parameter", "sequence"],
+                "properties": {
+                  "mo":        { "type": "string", "minLength": 1 },
+                  "parameter": { "type": "string", "minLength": 1 },
+                  "sequence":  { "type": "array", "items": { "type": ["string", "number", "boolean", "null"] }, "minItems": 3, "description": "The value sequence proving the toggle, e.g. ['NONE','ALL','NONE']." }
+                }
+              }
+            }
+          }
+        },
+
+        "static_mo_rules": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Check 3 — Static MO Rule Validation. Applies deterministic MO rules (from existing MO knowledge/constraints, NOT invented by the validator) to the proposed configuration. PASS iff violations is empty.",
+          "required": ["status", "violations"],
+          "properties": {
+            "status": { "type": "string", "enum": ["PASS", "FAIL"] },
+            "violations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["rule_id", "detail"],
+                "properties": {
+                  "rule_id": { "type": "string", "minLength": 3, "description": "Identifier of the violated rule (e.g. 'RULE-PCELL-NOT-BARRED')." },
+                  "mo":      { "type": "string" },
+                  "parameter": { "type": "string" },
+                  "detail":  { "type": "string", "minLength": 10, "description": "Machine-checkable description of the violation." }
+                }
+              }
+            }
+          }
+        },
+
+        "fix_consistency": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Check 4 — Fix-to-RCA Consistency. Confirms every distinct plan change is actually connected to the RCA fix suggestion (the MO/parameter the RCA named is the one that changed). PASS iff unmatched_changes is empty.",
+          "required": ["status", "unmatched_changes"],
+          "properties": {
+            "status": { "type": "string", "enum": ["PASS", "FAIL"] },
+            "unmatched_changes": {
+              "type": "array",
+              "description": "Plan changes not attributable to any RCA fix suggestion.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["mo", "parameter", "detail"],
+                "properties": {
+                  "mo":        { "type": "string", "minLength": 1 },
+                  "parameter": { "type": "string", "minLength": 1 },
+                  "detail":    { "type": "string", "minLength": 10 }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The final gate decision. status must equal the top-level status and must be consistent with the four checks (any FAIL => REJECTED).",
+      "required": ["status", "reason"],
+      "properties": {
+        "status": { "type": "string", "enum": ["APPROVED", "REJECTED"] },
+        "reason": { "type": "string", "minLength": 10, "description": "Deterministic, machine-checkable reason for the decision." }
+      }
+    },
+
+    "post_apply_verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Only meaningful when status=APPROVED. The Fix Validator is deterministic and fast; it does NOT run smoke/regression tests itself. Instead it declares the post-apply sanity checks the Test Coder MUST run after applying the fix, which the Test Analyzer then evaluates. This separates 'fix is unsafe to apply' (REJECTED here) from 'fix was allowed but did not solve / caused a regression' (detected later).",
+      "required": ["required", "checks"],
+      "properties": {
+        "required": { "type": "boolean" },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "required"],
+            "properties": {
+              "id":       { "type": "string", "minLength": 3, "description": "Sanity check id, e.g. 'SMOKE_ATTACH', 'SMOKE_CA_SETUP'." },
+              "required": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+
+    "notes": { "type": "string" }
+  }
+}

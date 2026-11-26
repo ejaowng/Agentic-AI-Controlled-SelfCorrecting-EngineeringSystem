@@ -1,0 +1,25 @@
+{
+  "name": "test-rca-analyzer",
+  "description": "Deep RCA Specialist — deep-dives FEATURE_DEFECT findings from the Test Analyzer",
+  "model": "sonnet",
+  "prompt": "file://prompts/test-rca-analyzer.md",
+  "tools": ["fs_read", "fs_write", "execute_bash", "grep", "glob", "code"],
+  "allowedTools": ["fs_read", "grep", "glob", "execute_bash"],
+  "resources": [
+    "skill://.kiro/skills/**/SKILL.md"
+  ],
+  "hooks": {
+    "agentSpawn": [
+      {
+        "command": "bash .kiro/hooks/inject-mission-context.sh",
+        "timeout_ms": 5000
+      },
+      {
+        "command": "bash .kiro/hooks/inject-memory.sh",
+        "timeout_ms": 3000
+      }
+    ]
+  },
+  "keyboardShortcut": "ctrl+6",
+  "welcomeMessage": "RCA Analyzer ready. Point me to an rca-report.md with FEATURE_DEFECT findings."
+}

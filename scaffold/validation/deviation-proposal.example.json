@@ -1,0 +1,41 @@
+{
+  "deviation_id": "DEV-001",
+  "iteration": 1,
+  "sequence": 7,
+  "step_id": "STEP-04",
+  "target_milestone": "M4",
+  "trigger": {
+    "type": "COMMAND_FAILURE",
+    "command": "set NRSectorCarrier=26 configuredMaxTxPower 200",
+    "failure_evidence": "Node rejected the value: 'Attribute configuredMaxTxPower value 200 out of range for this carrier'."
+  },
+  "failure_classification": "PARAMETER_APPLICATION_FAILURE",
+  "reason": "The planned SCell transmit-power value was rejected by the node; a supported lower value still satisfies the required PCell>SCell power delta for the test condition.",
+  "original_action": {
+    "mo": "NRSectorCarrier=26",
+    "parameter": "configuredMaxTxPower",
+    "value": 200
+  },
+  "proposed_action": {
+    "mo": "NRSectorCarrier=26",
+    "parameter": "configuredMaxTxPower",
+    "value": 180
+  },
+  "objective_unchanged": true,
+  "scope": "LOCAL",
+  "expected_result": "configuredMaxTxPower becomes 180, preserving the PCell>SCell power delta the test requires.",
+  "risk": {
+    "level": "LOW",
+    "affected_mos": ["NRSectorCarrier=26"],
+    "affected_test_steps": ["STEP-04"]
+  },
+  "rollback": {
+    "required": true,
+    "action": "restore NRSectorCarrier=26 configuredMaxTxPower to its previous value if the SCell delta is not achieved"
+  },
+  "evidence": [
+    { "source": "command_response", "observation": "Value 200 rejected: out of range." },
+    { "source": "current_mo_state", "observation": "NRSectorCarrier=26 configuredMaxTxPower currently unchanged from baseline." },
+    { "source": "expected_mo_state", "observation": "Test requires SCell power strictly below PCell power; 180 preserves the delta." }
+  ]
+}

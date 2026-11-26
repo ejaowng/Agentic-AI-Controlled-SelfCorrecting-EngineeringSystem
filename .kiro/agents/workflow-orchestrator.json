@@ -1,0 +1,25 @@
+{
+  "name": "workflow-orchestrator",
+  "description": "Workflow Orchestrator — runs the full test automation pipeline inline with loop control",
+  "model": "sonnet",
+  "prompt": "file://prompts/workflow-orchestrator.md",
+  "tools": ["fs_read", "fs_write", "execute_bash", "grep", "glob", "code"],
+  "allowedTools": ["fs_read", "fs_write", "grep", "glob", "execute_bash"],
+  "resources": [
+    "skill://.kiro/skills/**/SKILL.md"
+  ],
+  "hooks": {
+    "agentSpawn": [
+      {
+        "command": "bash .kiro/hooks/inject-mission-context.sh",
+        "timeout_ms": 5000
+      },
+      {
+        "command": "bash .kiro/hooks/inject-memory.sh",
+        "timeout_ms": 3000
+      }
+    ]
+  },
+  "keyboardShortcut": "ctrl+0",
+  "welcomeMessage": "Workflow Orchestrator ready. Active mission context loaded. Paste your workflow prompt to begin."
+}

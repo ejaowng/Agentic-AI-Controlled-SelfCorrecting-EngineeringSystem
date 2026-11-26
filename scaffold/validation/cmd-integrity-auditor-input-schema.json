@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cmd-integrity-auditor-input-schema",
+  "title": "Command Integrity Auditor Input",
+  "description": "Structural + semantic contract for what the PASSIVE Command Integrity Auditor receives. The Auditor answers 'does this command faithfully implement the intended plan step?' using STATIC analysis of the command against the plan/milestone/history — it never executes the command and never blocks execution. The static-analysis unit is command + execution_intent + target_milestone + test_plan + previous_commands. It is NOT a second Test Analyzer: it judges whether the command attempts the intended step, never whether the feature worked.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iteration",
+    "sequence",
+    "command",
+    "test_plan",
+    "milestone_state"
+  ],
+  "properties": {
+    "iteration": { "type": "integer", "minimum": 1, "description": "Current workflow iteration (attempt)." },
+    "sequence":  { "type": "integer", "minimum": 1, "description": "1-based position of this command within the sub-loop." },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: the command contract to audit (already schema- and security-validated).",
+      "required": ["command", "execution_intent", "target_milestone", "expected_observation", "affected_mos"],
+      "properties": {
+        "command":              { "type": "string", "minLength": 1 },
+        "execution_intent":     { "type": "string", "minLength": 1 },
+        "target_milestone":     { "type": "string", "minLength": 1 },
+        "expected_observation": { "type": "string", "minLength": 1 },
+        "affected_mos":         { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "test_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: the current test plan defining the milestones and their required actions/parameters. Read-only.",
+      "required": ["path", "exists"],
+      "properties": {
+        "path":   { "type": "string", "minLength": 1, "description": "Path to results/test-plan.json." },
+        "exists": { "const": true }
+      }
+    },
+    "milestone_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: the orchestrator-owned execution-progress contract. The Auditor reads current_milestone_index to know what the current milestone requires; it may recommend advancement but MUST NOT write this file.",
+      "required": ["path", "exists"],
+      "properties": {
+        "path":   { "type": "string", "minLength": 1, "description": "Path to milestone_state.json." },
+        "exists": { "const": true }
+      }
+    },
+    "previous_commands": {
+      "type": "array",
+      "description": "Section: optional prior command records from command_history_attempt_{iteration}.jsonl, giving the Auditor the adaptive context leading to this command.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "sequence": { "type": "integer", "minimum": 1 },
+          "command":  { "type": "string" }
+        }
+      }
+    },
+    "actual_response": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: optional POST-EXECUTION response used only for the traceability checkpoint (expected_observation vs observed). Absent for the PRE-EXECUTION static checkpoint. Presence never turns the Auditor into a verdict authority.",
+      "properties": {
+        "stdout":    { "type": "string" },
+        "stderr":    { "type": "string" },
+        "exit_code": { "type": "integer" }
+      }
+    }
+  }
+}

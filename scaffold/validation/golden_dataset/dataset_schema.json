@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "golden-dataset-schema",
+  "title": "Golden Dataset (offline evaluation reference)",
+  "description": "Structured, human-labelled historical cases used OFFLINE to evaluate and calibrate the Semantic Evaluator / workflow. This dataset is NOT an online ground-truth oracle: during a live mission, current evidence and live state always take precedence (source-precedence rule). Golden cases are structured (objective, evidence, expected/actual behaviour, human ground-truth verdict + reasoning, difficulty, known traps) rather than raw logs, and deliberately include difficult/adversarial cases (apparent PASS but actually FAIL, incomplete/contradictory evidence, misleading messages, config-vs-runtime mismatch, false causal correlation). Split into evaluation / regression / adversarial subsets so prompts are not tuned against the same cases used to report performance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["dataset_version", "split", "cases"],
+  "properties": {
+    "dataset_version": { "type": "string", "minLength": 1 },
+    "split": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["core", "adversarial", "regression"],
+      "description": "Counts per subset. Keep prompt-development and reporting sets disjoint.",
+      "properties": {
+        "core":        { "type": "integer", "minimum": 0 },
+        "adversarial": { "type": "integer", "minimum": 0 },
+        "regression":  { "type": "integer", "minimum": 0 }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "golden_id", "test_case_id", "feature", "objective", "subset",
+          "evidence", "expected_behavior", "actual_behavior",
+          "ground_truth_verdict", "difficulty"
+        ],
+        "properties": {
+          "golden_id":    { "type": "string", "pattern": "^GOLDEN_[0-9]{3}$" },
+          "test_case_id": { "type": "string", "minLength": 3 },
+          "feature":      { "type": "string", "minLength": 2 },
+          "objective":    { "type": "string", "minLength": 5 },
+          "subset":       { "type": "string", "enum": ["core", "adversarial", "regression"] },
+          "test_plan":    { "type": ["string", "null"] },
+          "execution_summary": {
+            "type": ["object", "null"],
+            "additionalProperties": true
+          },
+          "evidence": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["source", "location", "fact"],
+              "properties": {
+                "source":   { "type": "string", "minLength": 1 },
+                "location": { "type": "string", "minLength": 1 },
+                "fact":     { "type": "string", "minLength": 3 }
+              }
+            }
+          },
+          "expected_behavior": { "type": "string", "minLength": 3 },
+          "actual_behavior":   { "type": "string", "minLength": 3 },
+          "ground_truth_verdict": { "type": "string", "enum": ["PASS", "FAIL", "INCONCLUSIVE"] },
+          "ground_truth_root_cause": { "type": ["string", "null"] },
+          "human_reasoning": { "type": ["string", "null"] },
+          "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD"] },
+          "known_traps": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Deliberate difficulties, e.g. 'configuration appears correct but RRC evidence contradicts it'."
+          }
+        }
+      }
+    }
+  }
+}

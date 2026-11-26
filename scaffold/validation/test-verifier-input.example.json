@@ -1,0 +1,28 @@
+{
+  "iteration": 1,
+  "max_iterations": 3,
+  "analyzer_output": {
+    "path": "validation/test-analyzer-output.example.json",
+    "exists": true,
+    "iteration": 1,
+    "verdict": "PASS"
+  },
+  "test_contract": {
+    "path": "results/test-plan.json",
+    "exists": true,
+    "mandatory_criteria": [
+      "Barred target cell 1517115_3001_0001_11 was not configured as SCell for the UE",
+      "All DL traffic remained on PCell 1517115_3001_0001_10 with no traffic on the barred SCell"
+    ]
+  },
+  "test_execution": {
+    "path": "validation/test-coder-output.example.json",
+    "exists": true
+  },
+  "log": {
+    "path": "results/LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+    "exists": true,
+    "readable": true,
+    "non_empty": true
+  }
+}

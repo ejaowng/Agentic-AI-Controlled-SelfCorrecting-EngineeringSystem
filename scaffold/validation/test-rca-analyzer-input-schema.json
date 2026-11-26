@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-rca-analyzer-input-schema",
+  "title": "Test RCA Analyzer Input",
+  "description": "Structural + semantic contract for everything the RCA Analyzer must receive BEFORE it reasons about root cause. RCA is inherently vulnerable to hallucination, so it gets the strictest inputs: it must be handed the test plan, the test execution result, the analyzer result, the logs, the environment state, and any previous-iteration fix suggestions. The validator confirms a failure actually occurred, the analyzer said CONTINUE, evidence exists, the failure belongs to the current iteration, and any previous fix suggestion is identifiable.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iteration",
+    "max_iterations",
+    "test_plan",
+    "test_execution",
+    "analyzer_result",
+    "logs",
+    "environment_state"
+  ],
+  "properties": {
+    "iteration": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Current workflow iteration (attempt)."
+    },
+    "max_iterations": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Maximum iterations (N). If iteration == max_iterations, RCA must produce a final report."
+    },
+
+    "test_plan": {
+      "$ref": "#/$defs/requiredReadableFile",
+      "description": "The plan the failing test implemented."
+    },
+
+    "test_execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The coder execution result the RCA reasons about.",
+      "required": ["path", "exists", "readable", "iteration"],
+      "properties": {
+        "path":      { "type": "string", "minLength": 1 },
+        "exists":    { "const": true },
+        "readable":  { "const": true },
+        "iteration": { "type": "integer", "minimum": 1, "description": "Execution iteration; must equal current iteration." }
+      }
+    },
+
+    "analyzer_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: a failure OR an unaccepted/insufficient-evidence outcome occurred and the analyzer said CONTINUE. RCA runs on (a) a genuine analyzer FAIL, (b) an analyzer PASS the Verifier could not confirm RELIABLE (#2), or (c) an INCONCLUSIVE analysis (#5). The specific entry case is named by the sibling 'rca_trigger' and the two must agree (enforced by validate_test_rca_analyzer.py). verdict keeps the Analyzer's existing vocabulary (PASS | FAIL | INCONCLUSIVE) — no new verdict value is introduced.",
+      "required": ["path", "exists", "readable", "status", "verdict", "iteration"],
+      "properties": {
+        "path":      { "type": "string", "minLength": 1 },
+        "exists":    { "const": true },
+        "readable":  { "const": true },
+        "status":    { "type": "string", "enum": ["CONTINUE", "PASS"], "description": "The Analyzer's OWN workflow status, copied through unchanged. CONTINUE for a FAIL/INCONCLUSIVE analysis; PASS for a genuine condition #2 (analyzer PASS the Verifier could not confirm RELIABLE) — the Analyzer's PASS/PASS output is NEVER rewritten to CONTINUE. The status<->verdict<->rca_trigger agreement is enforced by validate_test_rca_analyzer.py." },
+        "verdict":   { "type": "string", "enum": ["FAIL", "PASS", "INCONCLUSIVE"], "description": "The Analyzer's own verdict, copied through unchanged. PASS is admissible ONLY together with rca_trigger=PASS_UNRELIABLE (a PASS the Verifier did not confirm RELIABLE); it is NOT an accepted feature PASS." },
+        "iteration": { "type": "integer", "minimum": 1, "description": "Analyzer iteration; must equal current iteration." }
+      }
+    },
+
+    "rca_trigger": {
+      "type": "string",
+      "enum": ["ANALYZER_FAIL", "PASS_UNRELIABLE", "INCONCLUSIVE"],
+      "description": "Why RCA was entered, kept EXPLICIT so the three cases stay distinguishable (a genuine feature FAIL vs an unaccepted analyzer PASS vs insufficient evidence). Must agree with analyzer_result.verdict: ANALYZER_FAIL<->FAIL, PASS_UNRELIABLE<->PASS, INCONCLUSIVE<->INCONCLUSIVE. Absent is treated as ANALYZER_FAIL for backward compatibility (the legacy FAIL-only contract)."
+    },
+
+    "verifier_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The deterministic Verifier output that justifies a non-FAIL RCA entry. REQUIRED (enforced by validate_test_rca_analyzer.py) when rca_trigger is PASS_UNRELIABLE (#2) or INCONCLUSIVE (#5) so the entry is verified against the REAL Verifier result, not merely asserted: PASS_UNRELIABLE requires analyzer_verdict=PASS AND verification_status != RELIABLE; INCONCLUSIVE requires analyzer_verdict=INCONCLUSIVE AND verification_status=INCONCLUSIVE. Omitted for the legacy ANALYZER_FAIL path.",
+      "required": ["path", "exists", "readable", "analyzer_verdict", "verification_status"],
+      "properties": {
+        "path":                { "type": "string", "minLength": 1 },
+        "exists":              { "const": true },
+        "readable":            { "const": true },
+        "analyzer_verdict":    { "type": "string", "enum": ["PASS", "FAIL", "INCONCLUSIVE"], "description": "The analyzer verdict the Verifier copied through." },
+        "verification_status": { "type": "string", "enum": ["RELIABLE", "UNRELIABLE", "INCONCLUSIVE"], "description": "The Verifier's reliability verdict." }
+      }
+    },
+
+    "logs": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Section: evidence exists. At least one readable, non-empty log the RCA can cite.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "exists", "readable", "non_empty"],
+        "properties": {
+          "path":      { "type": "string", "minLength": 1 },
+          "exists":    { "const": true },
+          "readable":  { "const": true },
+          "non_empty": { "const": true }
+        }
+      }
+    },
+
+    "environment_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: environment state. Live MO values at failure time so RCA can reason about what was actually configured (not a snapshot).",
+      "required": ["source", "captured", "mo_values"],
+      "properties": {
+        "source":   { "type": "string", "enum": ["live_check", "coder_output"], "description": "Where the state came from; never 'snapshot'." },
+        "captured": { "const": true },
+        "mo_values": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mo_name", "attribute", "value"],
+            "properties": {
+              "mo_name":   { "type": "string", "minLength": 1 },
+              "attribute": { "type": "string", "minLength": 1 },
+              "value":     { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+
+    "previous_fix_suggestions": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: previous iteration fix suggestions, if any. Present only when iteration > 1. If present it must be identifiable (which iteration it came from and whether it was applied).",
+      "required": ["exists"],
+      "properties": {
+        "exists": { "type": "boolean" },
+        "path":   { "type": "string", "minLength": 1 },
+        "from_iteration": { "type": "integer", "minimum": 1 },
+        "applied": { "type": "boolean", "description": "Whether the previous fix suggestion was applied before this iteration." }
+      }
+    },
+
+    "evidence_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "OPTIONAL, ADVISORY, read-only. Feature-DECLARED evidence requirements/roles (copied verbatim from the test plan, never inferred from names/keywords) plus any already-computed measurement-sufficiency result present in the analyzer input (e.g. pm_throughput). Lets RCA target the SMALLEST recovery for the ACTUAL unsatisfied requirement instead of expanding collection on a generic flag. Entirely OPTIONAL: a feature that declares no such requirements / has no measurement block simply omits the corresponding sub-field. Carries NO new evidence-priority framework and imposes no ranking — RCA reads the feature's own declarations.",
+      "properties": {
+        "evidence_requirements": {
+          "type": "array",
+          "description": "Copied verbatim from the plan's evidence_requirements[] ({evidence, type}); the feature's own declared evidence sources.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "evidence": { "type": "string" },
+              "type": { "type": "string" }
+            }
+          }
+        },
+        "pass_criteria": {
+          "type": "array",
+          "description": "Copied verbatim from the plan's pass_criteria[] (criterion + its declared evidence_source), so RCA can map an unsatisfied criterion to the source the feature says establishes it.",
+          "items": { "type": "object", "additionalProperties": true }
+        },
+        "measurement_result": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Already-computed measurement sufficiency from the analyzer input (e.g. the pm_throughput block: per-carrier sufficiency VALID/INSUFFICIENT, traffic_window_applied). Present ONLY when the analyzer input carried it; absent for features without such a measurement. Copied, never re-derived (no change to PM calculation)."
+        }
+      }
+    }
+  },
+
+  "$defs": {
+    "requiredReadableFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "exists", "readable", "non_empty"],
+      "properties": {
+        "path":      { "type": "string", "minLength": 1 },
+        "exists":    { "const": true },
+        "readable":  { "const": true },
+        "non_empty": { "const": true }
+      }
+    }
+  }
+}

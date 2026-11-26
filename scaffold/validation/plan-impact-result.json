@@ -1,0 +1,39 @@
+{
+  "status": "PASS",
+  "deviation_id": "DEV-001",
+  "iteration": 1,
+  "sequence": 7,
+  "scope": "STEP",
+  "impact": {
+    "objective": {
+      "state": "UNCHANGED"
+    },
+    "evidence_requirements": {
+      "state": "UNCHANGED"
+    },
+    "pass_fail_criteria": {
+      "state": "UNCHANGED"
+    },
+    "preconditions": {
+      "state": "UNCHANGED"
+    },
+    "dependencies": {
+      "state": "UNCHANGED"
+    },
+    "parameters": {
+      "state": "MODIFIED",
+      "changed_parameters": [
+        {
+          "mo": "UeMC=1,UeMCCellProfile=Default",
+          "parameter": "connModeUeAllowedToBarredCellType",
+          "from": "NONE",
+          "to": "NONE"
+        }
+      ]
+    },
+    "mos": [
+      "UeMC=1,UeMCCellProfile=Default"
+    ]
+  },
+  "notes": "Blast radius confined to the proposed parameter override; immutable dimensions UNCHANGED."
+}

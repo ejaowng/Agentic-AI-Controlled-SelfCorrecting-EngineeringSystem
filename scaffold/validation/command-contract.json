@@ -1,0 +1,11 @@
+{
+  "command": "get GNBDUFunction=15171153001_5GDU_PLDL15,NRCellDU=1517115_3001_0001_11 cellBarred",
+  "execution_intent": "verify_state",
+  "target_milestone": "M10_Rollback",
+  "expected_observation": "cellBarred restored to NOT_BARRED (1)",
+  "affected_mos": [
+    "GNBDUFunction=15171153001_5GDU_PLDL15,NRCellDU=1517115_3001_0001_11"
+  ],
+  "reason": "Confirm rollback of the barring.",
+  "sequence": 28
+}

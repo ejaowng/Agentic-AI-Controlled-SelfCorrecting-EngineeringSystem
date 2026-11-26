@@ -1,0 +1,50 @@
+{
+  "iteration": 1,
+  "max_iterations": 3,
+  "test_plan": {
+    "path": "validation/test-planner-output.example.json",
+    "exists": true,
+    "readable": true,
+    "non_empty": true,
+    "iteration": 1,
+    "schema_valid": true
+  },
+  "required_steps": [
+    { "step_id": "0.1", "present_in_plan": true, "action": "lt all — enumerate MOs and confirm node reachable" },
+    { "step_id": "0.2", "present_in_plan": true, "action": "check-and-create/unlock PCell" },
+    { "step_id": "1.2", "present_in_plan": true, "action": "set SCell power lower than PCell" },
+    { "step_id": "2.1", "present_in_plan": true, "action": "bar the SCell" },
+    { "step_id": "2.2", "present_in_plan": true, "action": "connModeUeAllowedToBarredCellType = NONE" },
+    { "step_id": "3.5", "present_in_plan": true, "action": "run DL iperf3 traffic while logging" }
+  ],
+  "required_mos": [
+    { "mo_name": "NRCellDU", "identified": true, "syntactically_valid": true },
+    { "mo_name": "NRSectorCarrier=27", "identified": true, "syntactically_valid": true },
+    { "mo_name": "NRCellCU,NRCellRelation", "identified": true, "syntactically_valid": true },
+    { "mo_name": "GNBCUCPFunction=1,UeMC=1,UeMCCellProfile=Default", "identified": true, "syntactically_valid": true }
+  ],
+  "environment_variables": {
+    "MOSHELL_HOST":     { "set": true, "non_empty": true },
+    "MOSHELL_USER":     { "set": true, "non_empty": true },
+    "MOSHELL_PASSWORD": { "set": true, "non_empty": true },
+    "RDT_HOST":         { "set": true, "non_empty": true },
+    "RDT_USER":         { "set": true, "non_empty": true },
+    "RDT_PASSWORD":     { "set": true, "non_empty": true },
+    "NODE_IP":          { "set": true, "non_empty": true }
+  },
+  "environment_probe": {
+    "environment_valid": true,
+    "moshell_connection": true,
+    "rdt_connection": true,
+    "node_reachable": true,
+    "ue_available": true,
+    "live_mo_state_available": true,
+    "required_cell_available": true,
+    "probe_details": [
+      { "probe": "moshell login 2001:1b70:4294:fd0a::34", "result": "connected; prompt returned" },
+      { "probe": "lt all", "result": "MOs enumerated; NRCellDU/NRSectorCarrier present" },
+      { "probe": "adb -s R5CY14EKT4V get-state", "result": "device online" },
+      { "probe": "get NRCellDU=.*0001_10 administrativeState", "result": "UNLOCKED (live read)" }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "window_description": "last 8 ground-truth-labelled SCell-selection runs",
+  "baseline_path": "validation/evaluation/baselines/baseline-metrics.json",
+  "runs": [
+    { "run_id": "R001", "predicted_verdict": "PASS", "ground_truth_verdict": "PASS", "confidence": 0.91, "semantic_score": 87, "evaluator_available": true, "ground_truth_source": "human_review" },
+    { "run_id": "R002", "predicted_verdict": "FAIL", "ground_truth_verdict": "FAIL", "confidence": 0.88, "semantic_score": 30, "evaluator_available": true, "ground_truth_source": "human_review" },
+    { "run_id": "R003", "predicted_verdict": "INCONCLUSIVE", "ground_truth_verdict": "INCONCLUSIVE", "confidence": 0.2, "semantic_score": 40, "evaluator_available": true, "ground_truth_source": "human_review" },
+    { "run_id": "R004", "predicted_verdict": "PASS", "ground_truth_verdict": "PASS", "confidence": 0.83, "semantic_score": 81, "evaluator_available": true, "ground_truth_source": "human_review" },
+    { "run_id": "R005", "predicted_verdict": "FAIL", "ground_truth_verdict": "FAIL", "confidence": 0.79, "semantic_score": 35, "evaluator_available": true, "ground_truth_source": "human_review" },
+    { "run_id": "R006", "predicted_verdict": "INCONCLUSIVE", "ground_truth_verdict": "FAIL", "confidence": 0.5, "semantic_score": 55, "evaluator_available": false, "ground_truth_source": "human_review" },
+    { "run_id": "R007", "predicted_verdict": "PASS", "ground_truth_verdict": "PASS", "confidence": 0.9, "semantic_score": 85, "evaluator_available": true, "ground_truth_source": "human_review" },
+    { "run_id": "R008", "predicted_verdict": "PASS", "ground_truth_verdict": "PASS", "confidence": 0.86, "semantic_score": 84, "evaluator_available": true, "ground_truth_source": "human_review" }
+  ]
+}

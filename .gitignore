@@ -1,0 +1,28 @@
+
+# Runtime symbolic link
+/missions/active
+
+# Environment and credentials
+.env
+.env.*
+mission.env
+*.pem
+*.key
+
+# Runtime results and backups
+/results/
+/save/
+*.log
+*.bak
+
+# Internal network information
+/networkNodes/
+
+# Historical memory and datasets
+/knowledge/episodic-memory/
+/knowledge/golden_dataset/
+
+# Python
+__pycache__/
+*.pyc
+.venv/

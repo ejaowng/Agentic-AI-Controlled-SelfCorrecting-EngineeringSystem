@@ -1,0 +1,68 @@
+{
+  "status": "PASS",
+  "analyzer_verdict": "PASS",
+  "verification_status": "RELIABLE",
+  "iteration": 1,
+  "consistency_score": 87,
+  "semantic_verdict": "CONSISTENT",
+  "hallucination_risk": "LOW",
+  "dimensions": {
+    "evidence_grounding": 18,
+    "causal_consistency": 17,
+    "objective_alignment": 14,
+    "expected_actual_consistency": 13,
+    "temporal_consistency": 9,
+    "configuration_consistency": 8,
+    "alternative_explanation": 4,
+    "unsupported_claim_penalty": 4
+  },
+  "logical_chain": [
+    {
+      "claim_id": "C1",
+      "claim": "SCell 1517115_3001_0001_11 was barred (cellBarred set) and connModeUeAllowedToBarredCellType=NONE",
+      "mandatory": true,
+      "evidence_refs": ["coder:step2.1", "coder:step2.2"],
+      "support": "SUPPORTED"
+    },
+    {
+      "claim_id": "C2",
+      "claim": "Barred SCell was not configured for the UE (absent from SCellToAddModList)",
+      "mandatory": true,
+      "evidence_refs": ["log:2026-09-13T19:22:02.115 RRCReconfiguration"],
+      "support": "SUPPORTED"
+    },
+    {
+      "claim_id": "C3",
+      "claim": "All DL traffic remained on PCell with zero SCell volume during the traffic window",
+      "mandatory": true,
+      "evidence_refs": ["log:2026-09-13T19:24:30 PM counters"],
+      "support": "SUPPORTED"
+    },
+    {
+      "claim_id": "C4",
+      "claim": "Observed behaviour satisfies the original objective: barred cell excluded from SCell selection",
+      "mandatory": true,
+      "evidence_refs": ["log:2026-09-13T19:22:02.115 RRCReconfiguration", "feature_doc:barred-cell-exclusion"],
+      "support": "SUPPORTED"
+    }
+  ],
+  "unsupported_claims": [],
+  "missing_evidence": [],
+  "contradicting_evidence": [],
+  "golden_references": [
+    { "id": "GOLDEN_014", "similarity": 0.87, "applicability": "HIGH" }
+  ],
+  "raw_confidence": 0.91,
+  "semantic_adjusted_confidence": 0.7917,
+  "reasoning_summary": "Every mandatory claim is grounded in existing trace/PM evidence within the traffic window; the causal chain from barred-config -> SCell exclusion -> PCell-only traffic -> objective satisfied holds without an unsupported link. Configuration state (barred) is kept distinct from runtime (SCellToAddModList / PM volume). Historical GOLDEN_014 is similar but treated as advisory only.",
+  "failure_type": null,
+  "evaluator_version": {
+    "evaluator_version": "1.0",
+    "rubric_version": "v1",
+    "prompt_version": "semantic-evaluator-v1",
+    "model": "orchestrator-configured-strong-llm",
+    "golden_dataset_version": "v1.0"
+  },
+  "evaluated_at": "2026-09-26T16:40:00-05:00",
+  "notes": "Semantic PASS: consistency_score 87 >= SEMANTIC_PASS_THRESHOLD (80), no unsupported mandatory claim, no contradiction. semantic_adjusted_confidence = 0.91 * 87/100 = 0.7917 stored SEPARATELY from raw_confidence 0.91 (immutable)."
+}

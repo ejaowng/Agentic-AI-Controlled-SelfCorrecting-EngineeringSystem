@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "milestone_state-schema",
+  "title": "Milestone State (command sub-loop progress contract)",
+  "description": "The ordered milestone progress contract the Test Planner derives from the plan's phases. During CODING the ORCHESTRATOR — never the passive Command Integrity Auditor — advances current_milestone_index and appends to completed using real execution evidence. The Integrity Auditor may only recommend a transition. PLANNING initializes it at the first milestone with nothing completed. Structure mirrors milestone_state.example.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["current_milestone_index", "milestones", "completed"],
+  "properties": {
+    "current_milestone_index": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "0-based index into milestones[] of the milestone currently being worked. PLANNING initializes this to 0."
+    },
+    "milestones": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Ordered milestone ids (one per distinct plan phase/objective, e.g. 'M1'..'M4' for Pre-Test, Power, Barring, Traffic). The Command Contract's target_milestone must be one of these.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "completed": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Milestone ids already satisfied by execution evidence. PLANNING initializes this to []. Must be a subset of milestones[] and must not include the current milestone.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

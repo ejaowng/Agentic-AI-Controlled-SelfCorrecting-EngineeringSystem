@@ -1,0 +1,24 @@
+{
+  "route": "ACCEPT_PASS",
+  "feature_verdict": "PASS",
+  "iteration": 1,
+  "analyzer_verdict": "PASS",
+  "verification_status": "RELIABLE",
+  "semantic_status": "PASS",
+  "consistency_score": 87,
+  "semantic_verdict": "CONSISTENT",
+  "evidence_complete": true,
+  "confidence_score": 0.92,
+  "thresholds": {
+    "semantic_pass_threshold": 70,
+    "semantic_review_threshold": 70,
+    "confidence_threshold": 0.70
+  },
+  "missing_metrics": [],
+  "reasons": [
+    "PASS + RELIABLE + semantic PASS (consistency 87 >= 70) + evidence_complete=true, confidence_score=0.92 (threshold 0.7) -> ACCEPT_PASS -> Report"
+  ],
+  "attempts_exhausted": false,
+  "computed_at": "2026-09-28T14:30:00-05:00",
+  "notes": "Deterministic routing only. The Gate decides ACCEPTANCE of a PASS; it never creates or flips a feature verdict. Missing metrics are pessimistic and can only make the route more conservative."
+}

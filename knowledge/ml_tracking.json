@@ -1,0 +1,5 @@
+{
+  "description": "Shared, append-only outcome-correlation tracking across missions (§4.3). Written by correlation_auditor.py record; read by correlation_auditor.py report. Advisory ML tracking only — it never changes a mission's feature verdict.",
+  "records": [],
+  "updated_at": null
+}

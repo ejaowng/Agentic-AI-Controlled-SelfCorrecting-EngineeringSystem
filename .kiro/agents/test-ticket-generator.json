@@ -1,0 +1,25 @@
+{
+  "name": "test-ticket-generator",
+  "description": "Defect Filer — creates tickets for unresolvable failures",
+  "model": "sonnet",
+  "prompt": "file://prompts/test-ticket-generator.md",
+  "tools": ["fs_read", "fs_write", "grep", "glob", "code"],
+  "allowedTools": ["fs_read", "grep", "glob"],
+  "resources": [
+    "skill://.kiro/skills/**/SKILL.md"
+  ],
+  "hooks": {
+    "agentSpawn": [
+      {
+        "command": "bash .kiro/hooks/inject-mission-context.sh",
+        "timeout_ms": 5000
+      },
+      {
+        "command": "bash .kiro/hooks/inject-memory.sh",
+        "timeout_ms": 3000
+      }
+    ]
+  },
+  "keyboardShortcut": "ctrl+8",
+  "welcomeMessage": "Ticket Generator ready. Point me to a deep-rca-report.md with unresolvable findings."
+}

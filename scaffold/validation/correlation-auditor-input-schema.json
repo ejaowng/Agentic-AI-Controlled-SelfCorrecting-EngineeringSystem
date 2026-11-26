@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "correlation-auditor-input-schema",
+  "title": "Outcome Correlation & Calibration Auditor Input (V5.0)",
+  "description": "Input to the offline Correlation Auditor: a set of completed, ground-truth-labelled runs. Each run pairs the workflow's predicted verdict + confidence with the human/trusted ground-truth outcome. Ground-truth labels come from human/trusted review, NEVER from the workflow's own unverified verdict. The auditor compares the current window against baseline-metrics.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["runs"],
+  "properties": {
+    "window_description": { "type": "string" },
+    "baseline_path": { "type": ["string", "null"], "description": "Path to evaluation/baselines/baseline-metrics.json for drift comparison." },
+    "runs": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["run_id", "predicted_verdict", "ground_truth_verdict"],
+        "properties": {
+          "run_id":               { "type": "string", "minLength": 1 },
+          "predicted_verdict":    { "type": "string", "enum": ["PASS", "FAIL", "INCONCLUSIVE"] },
+          "ground_truth_verdict": { "type": "string", "enum": ["PASS", "FAIL", "INCONCLUSIVE"] },
+          "confidence":           { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Analyzer raw_confidence or semantic_adjusted_confidence (state which in notes)." },
+          "semantic_score":       { "type": ["integer", "null"], "minimum": 0, "maximum": 100 },
+          "evaluator_available":  { "type": ["boolean", "null"] },
+          "ground_truth_source":  { "type": ["string", "null"], "description": "e.g. 'human_review' — never the workflow's own verdict." }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plan-impact-schema",
+  "title": "Deviation Impact Analysis",
+  "description": "Strict structural contract for the deterministic Deviation Impact Analyzer (§C6). It runs on an APPROVED deviation proposal (after §C4 Deviation Validator APPROVE, before the mutated revision is executed) and records, per dimension, whether an approved deviation leaves that dimension UNCHANGED or MODIFIED. It is a bounded, explainable structural record — NOT an LLM score. The seven dimensions mirror what the Deviation Validator and Plan Integrity Validator already protect (objective, preconditions, dependencies, MOs, parameters, evidence, pass/fail criteria); this layer makes the blast radius of the mutation auditable. HARD INVARIANT: objective, evidence_requirements, and pass_fail_criteria MUST be UNCHANGED for an APPROVED deviation — a MODIFIED value on any of those is a contradiction (the deviation should have been rejected by §C4 and routed to the Planner), so status is REJECT. Only parameters, mos, preconditions, and dependencies may legitimately be MODIFIED by a LOCAL/STEP deviation. Semantic rules are enforced by validate_deviation_impact.py in addition to this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "deviation_id", "iteration", "sequence", "scope", "impact"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["PASS", "REJECT"],
+      "description": "PASS = the impact is confined to legitimately-mutable dimensions; the approved deviation may proceed to §C1->§C2->§C3->Executor. REJECT = an immutable dimension (objective/evidence_requirements/pass_fail_criteria) is reported MODIFIED — a contradiction with the §C4 APPROVE; discard and route to the Planner."
+    },
+    "deviation_id": { "type": "string", "pattern": "^DEV-[0-9]{3,}$" },
+    "iteration": { "type": "integer", "minimum": 1 },
+    "sequence": { "type": "integer", "minimum": 1 },
+    "scope": {
+      "type": "string",
+      "enum": ["LOCAL", "STEP", "MILESTONE", "GLOBAL"],
+      "description": "The approved deviation's scope (must match the proposal). Only LOCAL/STEP reach this gate; MILESTONE/GLOBAL are already rejected at §C4."
+    },
+
+    "impact": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Per-dimension impact. objective/evidence_requirements/pass_fail_criteria are IMMUTABLE (must be UNCHANGED for an approved deviation). preconditions/dependencies/parameters/mos are the legitimately-mutable dimensions of a LOCAL/STEP deviation.",
+      "required": ["objective", "preconditions", "dependencies", "evidence_requirements", "pass_fail_criteria", "parameters", "mos"],
+      "properties": {
+        "objective": { "$ref": "#/$defs/immutableDimension" },
+        "evidence_requirements": { "$ref": "#/$defs/immutableDimension" },
+        "pass_fail_criteria": { "$ref": "#/$defs/immutableDimension" },
+        "preconditions": { "$ref": "#/$defs/mutableDimension" },
+        "dependencies": { "$ref": "#/$defs/mutableDimension" },
+        "parameters": { "$ref": "#/$defs/parameterDimension" },
+        "mos": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "MO identifiers touched by the approved deviation (must be within allowed_mos.json scope; enforced at execution by the Security Validator)."
+        }
+      }
+    },
+
+    "notes": { "type": "string" }
+  },
+
+  "$defs": {
+    "immutableDimension": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A dimension that MUST remain UNCHANGED for an approved deviation. A MODIFIED value forces status=REJECT (contradiction with §C4).",
+      "required": ["state"],
+      "properties": {
+        "state": { "type": "string", "enum": ["UNCHANGED", "MODIFIED"] },
+        "detail": { "type": "string" }
+      }
+    },
+    "mutableDimension": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A dimension that MAY legitimately be UNCHANGED or MODIFIED by a LOCAL/STEP deviation.",
+      "required": ["state"],
+      "properties": {
+        "state": { "type": "string", "enum": ["UNCHANGED", "MODIFIED"] },
+        "detail": { "type": "string" }
+      }
+    },
+    "parameterDimension": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Parameter-level impact. When MODIFIED, changed_parameters lists each (mo, parameter, from, to) so the blast radius is fully auditable.",
+      "required": ["state", "changed_parameters"],
+      "properties": {
+        "state": { "type": "string", "enum": ["UNCHANGED", "MODIFIED"] },
+        "changed_parameters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mo", "parameter", "from", "to"],
+            "properties": {
+              "mo": { "type": "string", "minLength": 1 },
+              "parameter": { "type": "string", "minLength": 1 },
+              "from": { "type": ["string", "number", "boolean", "null"] },
+              "to": { "type": ["string", "number", "boolean", "null"] }
+            }
+          }
+        }
+      }
+    }
+  }
+}

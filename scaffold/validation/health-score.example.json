@@ -1,0 +1,20 @@
+{
+  "workflow_id": "nr-preemptive-mobility-management-3-test1",
+  "components": {
+    "coverage": 90,
+    "execution_rate": 95,
+    "log_ok": 100,
+    "analyzer_confidence": 92
+  },
+  "weights": {
+    "coverage": 0.25,
+    "execution_rate": 0.35,
+    "log_ok": 0.10,
+    "analyzer_confidence": 0.30
+  },
+  "score": 93.35,
+  "test_verdict": "PASS",
+  "missing_metrics": [],
+  "interpretation": "The workflow completed with strong execution reliability and complete, high-confidence evidence. The health score reflects workflow quality only; the feature verdict (PASS) is owned by the Analyzer/Verifier.",
+  "computed_at": "2026-09-25T23:05:10-05:00"
+}

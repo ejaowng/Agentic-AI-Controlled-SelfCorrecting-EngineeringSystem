@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "memory-health-schema",
+  "title": "Episodic Memory Bank Health Record",
+  "description": "The §1.2 bootstrap health check for the local episodic memory bank. PASSIVE: available=false NEVER stops the workflow (graceful degradation) — retrieval is simply skipped. Records whether the store AND embedding service both responded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["available", "checked_at"],
+  "properties": {
+    "available": { "type": "boolean", "description": "true only when store_ok AND embedding_ok." },
+    "backend": { "type": ["string", "null"], "enum": ["chromadb", "local_json", null], "description": "chromadb when available; local_json is the dependency-free fallback store." },
+    "store_ok": { "type": ["boolean", "null"] },
+    "embedding_ok": { "type": ["boolean", "null"] },
+    "store_path": { "type": ["string", "null"] },
+    "episode_count": { "type": ["integer", "null"], "minimum": 0 },
+    "bootstrap_error": { "type": ["string", "null"], "description": "Populated when available=false. Non-fatal." },
+    "checked_at": { "type": "string", "minLength": 1 }
+  }
+}

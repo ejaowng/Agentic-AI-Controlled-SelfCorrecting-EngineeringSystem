@@ -1,0 +1,311 @@
+{
+  "workflow": {
+    "workflow_id": "nr-preemptive-mobility-management-3-test1",
+    "max_attempts": 3,
+    "started_at": "2026-09-25T22:30:00-05:00",
+    "completed_at": "2026-09-25T23:05:12-05:00",
+    "missing_metrics": [],
+    "max_validation_retries": 2
+  },
+  "planner": {
+    "coverage_score": 90,
+    "covered_milestones": [
+      "M1",
+      "M2",
+      "M3",
+      "M4",
+      "M5",
+      "M6",
+      "M7",
+      "M8",
+      "M10"
+    ],
+    "milestone_evidence": [
+      {
+        "id": "M1",
+        "covered": true,
+        "evidence": "test-plan step 1 (preconditions / lt all)"
+      },
+      {
+        "id": "M2",
+        "covered": true,
+        "evidence": "test-plan step 2 (CA network configuration)"
+      },
+      {
+        "id": "M3",
+        "covered": true,
+        "evidence": "test-plan step 3 (NRCellDU + NRCellRelation MO validation)"
+      },
+      {
+        "id": "M4",
+        "covered": true,
+        "evidence": "test-plan step 4 (PCell/SCell power + barring)"
+      },
+      {
+        "id": "M5",
+        "covered": true,
+        "evidence": "test-plan step 5 (UE airplane-mode prep)"
+      },
+      {
+        "id": "M6",
+        "covered": true,
+        "evidence": "test-plan step 6 (start log before attach)"
+      },
+      {
+        "id": "M7",
+        "covered": true,
+        "evidence": "test-plan step 7 (UE attach)"
+      },
+      {
+        "id": "M8",
+        "covered": true,
+        "evidence": "test-plan step 8 (DL iPerf3 traffic)"
+      },
+      {
+        "id": "M9",
+        "covered": false,
+        "evidence": null
+      },
+      {
+        "id": "M10",
+        "covered": true,
+        "evidence": "test-plan step 10 (log download + evidence collection)"
+      }
+    ],
+    "total_milestones": 10,
+    "computed_at": "2026-09-25T22:34:10-05:00"
+  },
+  "command_loop": {
+    "total_commands": 20,
+    "successful_commands": 19,
+    "execution_success_rate": 0.95,
+    "attempts": [
+      {
+        "attempt": 1,
+        "commands": [
+          {
+            "command_index": 1,
+            "command_intent": "Check cell configuration (lt all)",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:35:01-05:00"
+          },
+          {
+            "command_index": 2,
+            "command_intent": "Configure barred SCell",
+            "exit_code": 1,
+            "success": false,
+            "timestamp": "2026-09-25T22:35:12-05:00"
+          }
+        ],
+        "total_commands": 2,
+        "successful_commands": 1,
+        "attempt_success_rate": 0.5
+      },
+      {
+        "attempt": 2,
+        "commands": [
+          {
+            "command_index": 1,
+            "command_intent": "Check cell configuration (lt all)",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:50:01-05:00"
+          },
+          {
+            "command_index": 2,
+            "command_intent": "Lock NRSectorCarrier before power change",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:50:20-05:00"
+          },
+          {
+            "command_index": 3,
+            "command_intent": "Set PCell configuredMaxTxPower (high)",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:50:35-05:00"
+          },
+          {
+            "command_index": 4,
+            "command_intent": "Set SCell configuredMaxTxPower (low)",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:50:50-05:00"
+          },
+          {
+            "command_index": 5,
+            "command_intent": "Unlock NRSectorCarrier after power change",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:51:05-05:00"
+          },
+          {
+            "command_index": 6,
+            "command_intent": "Set SCell cellBarred=BARRED",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:51:20-05:00"
+          },
+          {
+            "command_index": 7,
+            "command_intent": "Set connModeUeAllowedToBarredCellType=NONE",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:51:35-05:00"
+          },
+          {
+            "command_index": 8,
+            "command_intent": "Verify SCell cellBarred state",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:51:50-05:00"
+          },
+          {
+            "command_index": 9,
+            "command_intent": "Verify NRCellRelation candidate config",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:52:05-05:00"
+          },
+          {
+            "command_index": 10,
+            "command_intent": "Stop existing log session",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:52:20-05:00"
+          },
+          {
+            "command_index": 11,
+            "command_intent": "Detach UE (airplane mode ON)",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:52:40-05:00"
+          },
+          {
+            "command_index": 12,
+            "command_intent": "Start log session",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:53:00-05:00"
+          },
+          {
+            "command_index": 13,
+            "command_intent": "Attach UE (airplane mode OFF, Script A)",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:53:20-05:00"
+          },
+          {
+            "command_index": 14,
+            "command_intent": "Run DL iPerf3 traffic (Script B)",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:54:00-05:00"
+          },
+          {
+            "command_index": 15,
+            "command_intent": "Stop log session",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:58:20-05:00"
+          },
+          {
+            "command_index": 16,
+            "command_intent": "Verify UE SCell not configured",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:58:40-05:00"
+          },
+          {
+            "command_index": 17,
+            "command_intent": "Collect trace manifest",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:59:00-05:00"
+          },
+          {
+            "command_index": 18,
+            "command_intent": "Restore baseline (unlock/relock cells)",
+            "exit_code": 0,
+            "success": true,
+            "timestamp": "2026-09-25T22:59:20-05:00"
+          }
+        ],
+        "total_commands": 18,
+        "successful_commands": 18,
+        "attempt_success_rate": 1.0
+      }
+    ]
+  },
+  "analyzer": {
+    "suggested_verdict": "PASS",
+    "confidence_score": 0.92,
+    "confidence_justification": {
+      "rrc_evidence": "UE RRC configuration does not contain the target SCell",
+      "scell_configuration": "Target barred cell absent from SCell configuration",
+      "traffic_pattern": "Traffic remained on PCell",
+      "contradictory_evidence": []
+    },
+    "evidence_complete": true,
+    "evidence": {
+      "ER0": true,
+      "ER1": true,
+      "ER2": true
+    },
+    "evidence_computed_at": "2026-09-25T23:01:40-05:00",
+    "log_download_success": true,
+    "computed_at": "2026-09-25T23:01:40-05:00"
+  },
+  "workflow_health_score": {
+    "coverage": 90,
+    "execution_rate": 95,
+    "log_ok": 100,
+    "analyzer_confidence": 92,
+    "score": 93.35,
+    "computed_at": "2026-09-25T23:05:10-05:00"
+  },
+  "final_status": {
+    "test_verdict": "PASS",
+    "workflow_status": "PASS",
+    "completed_attempt": 2,
+    "computed_at": "2026-09-25T23:05:12-05:00"
+  },
+  "validation_retries": [],
+  "command_integrity_metrics": {
+    "commands_generated": 15,
+    "commands_executed": 14,
+    "commands_blocked": 1,
+    "alignment_counts": {
+      "aligned": 12,
+      "partially_aligned": 1,
+      "deviated": 1,
+      "unrelated": 0,
+      "inconclusive": 0
+    },
+    "rates": {
+      "plan_alignment_rate": 0.8571,
+      "mo_scope_compliance_rate": 1.0,
+      "milestone_alignment_rate": 0.9286,
+      "security_block_rate": 0.0667
+    },
+    "attempts": [
+      {
+        "attempt": 1,
+        "commands_generated": 15,
+        "commands_executed": 14,
+        "commands_blocked": 1,
+        "alignment_counts": {
+          "aligned": 12,
+          "partially_aligned": 1,
+          "deviated": 1,
+          "unrelated": 0,
+          "inconclusive": 0
+        }
+      }
+    ],
+    "lowest_quality_score": 0.55,
+    "average_quality_score": 0.91,
+    "computed_at": "2026-09-26T20:25:10-05:00"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "mos": [
+    { "mo_id": "NRCellDU=1517115_3001_0001_10", "role": "PCell", "allowed_operations": ["READ", "MODIFY"] },
+    { "mo_id": "NRCellDU=1517115_3001_0001_11", "role": "SCell", "allowed_operations": ["READ", "MODIFY"] },
+    { "mo_id": "NRSectorCarrier=1517115_3001_0001_10", "role": "PCell_carrier", "allowed_operations": ["READ", "MODIFY"] },
+    { "mo_id": "NRSectorCarrier=1517115_3001_0001_11", "role": "SCell_carrier", "allowed_operations": ["READ", "MODIFY"] }
+  ],
+  "parameters": [
+    { "parameter": "cellBarred", "allowed_values": ["BARRED", "NOT_BARRED"] },
+    { "parameter": "connModeUeAllowedToBarredCellType", "allowed_values": ["NONE", "ALL"] },
+    { "parameter": "administrativeState", "allowed_values": ["LOCKED", "UNLOCKED"] }
+  ]
+}

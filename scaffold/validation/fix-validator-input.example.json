@@ -1,0 +1,28 @@
+{
+  "iteration": 2,
+  "max_iterations": 3,
+  "fix_suggestion": {
+    "source": "results/test-rca-analyzer-output.json",
+    "from_iteration": 1
+  },
+  "original_test_plan": {
+    "path": "original_test_plan.json",
+    "exists": true
+  },
+  "previous_iteration_plan": {
+    "path": "previous_iteration_plan_1.json",
+    "exists": true
+  },
+  "current_test_plan": {
+    "path": "results/test-plan.json",
+    "exists": true
+  },
+  "limits": {
+    "max_allowed_param_changes": 3,
+    "oscillation_threshold": 1
+  },
+  "environment_state": {
+    "source": "coder",
+    "path": "results/test-coder-output.json"
+  }
+}

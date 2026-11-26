@@ -1,0 +1,25 @@
+{
+  "name": "test-analyzer",
+  "description": "RCA Specialist — analyzes test failures and routes fixes to the right agent",
+  "model": "sonnet",
+  "prompt": "file://prompts/test-analyzer.md",
+  "tools": ["fs_read", "fs_write", "execute_bash", "grep", "glob", "code"],
+  "allowedTools": ["fs_read", "grep", "glob", "execute_bash"],
+  "resources": [
+    "skill://.kiro/skills/**/SKILL.md"
+  ],
+  "hooks": {
+    "agentSpawn": [
+      {
+        "command": "bash .kiro/hooks/inject-mission-context.sh",
+        "timeout_ms": 5000
+      },
+      {
+        "command": "bash .kiro/hooks/inject-memory.sh",
+        "timeout_ms": 3000
+      }
+    ]
+  },
+  "keyboardShortcut": "ctrl+5",
+  "welcomeMessage": "Test Analyzer ready. Point me to test results to analyze."
+}

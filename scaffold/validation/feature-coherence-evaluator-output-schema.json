@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feature-coherence-evaluator-output-schema",
+  "title": "Feature Author Coherence Evaluator Output",
+  "description": "Output of the INDEPENDENT internal-coherence evaluator for feature.md. It is the second half of the feature-author semantic gate: where the faithfulness evaluator judges feature.md<->deck, this evaluator judges feature.md's INTERNAL LOGIC — does the Testing Method, if executed, create the conditions the Goal requires; does the Method produce every piece of evidence the Verification Criteria cites; does each PASS/FAIL verdict's named evidence actually ESTABLISH that verdict and distinguish outcomes; is every Method step motivated by a Goal/Verification need; and (when the extraction manifest is supplied) does each DERIVED section's stated reasoning validly bridge its cited quotes to the written claim. FEATURE-INDEPENDENT: no feature-specific fields or vocabulary. A graceful UNAVAILABLE (model unbound/down/malformed) is a well-formed artifact with coherence_verdict=NOT_EVALUATED and NEVER blocks the gate; only the deterministic checks and a CONFIDENT INCOHERENT verdict block.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "coherence_verdict", "confidence", "link_findings", "evaluator_version", "evaluated_at"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["EVALUATED", "UNAVAILABLE"],
+      "description": "EVALUATED = the independent model returned a schema-valid judgment. UNAVAILABLE = evaluator unbound/failed; artifact is well-formed but carries no judgment (never blocks)."
+    },
+    "coherence_verdict": {
+      "type": "string",
+      "enum": ["COHERENT", "UNDERSPECIFIED", "INCOHERENT", "NOT_EVALUATED"],
+      "description": "Overall judgment of feature.md's internal logic. COHERENT = Goal, Method, Verification and verdicts form a sound, self-consistent chain. UNDERSPECIFIED = a gap or an unmotivated/unnecessary element (e.g. a Method step no Goal or Verification requires), not an outright contradiction -> NEEDS_REVIEW. INCOHERENT = a hard logical break (Method does not exercise the Goal, Verification cites evidence the Method never produces, a PASS verdict its named evidence cannot establish, or a DERIVED reasoning that does not follow) -> blocks when confident. NOT_EVALUATED = UNAVAILABLE."
+    },
+    "confidence": {
+      "type": ["number", "null"],
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "description": "The model's confidence in its overall verdict (0-1). null when UNAVAILABLE. The gate treats INCOHERENT as a hard block only when confidence meets the gate's threshold; a low-confidence INCOHERENT degrades to NEEDS_REVIEW."
+    },
+    "link_findings": {
+      "type": "array",
+      "description": "Per-link coherence findings along the Goal -> Method -> Verification -> verdict chain (and, when supplied, DERIVED reasoning links). FEATURE-INDEPENDENT: 'link' names the relationship being judged, not any feature content. Empty when UNAVAILABLE.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["link", "status", "rationale"],
+        "properties": {
+          "link": {
+            "type": "string",
+            "enum": [
+              "GOAL_TO_METHOD",
+              "METHOD_TO_VERIFICATION",
+              "VERDICT_EVIDENCE",
+              "STEP_MOTIVATION",
+              "DERIVED_REASONING"
+            ],
+            "description": "Which coherence relationship this finding is about. GOAL_TO_METHOD = does the Method exercise the Goal. METHOD_TO_VERIFICATION = does the Method produce the evidence Verification needs. VERDICT_EVIDENCE = does each verdict's named evidence establish and distinguish it. STEP_MOTIVATION = is every Method step required by a Goal/Verification need. DERIVED_REASONING = does a DERIVED section's reasoning validly derive its claim from its cited quotes."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["COHERENT", "UNDERSPECIFIED", "INCOHERENT"],
+            "description": "COHERENT = this link holds. UNDERSPECIFIED = gap/unmotivated element. INCOHERENT = hard logical break on this link."
+          },
+          "rationale": { "type": "string", "minLength": 3, "description": "Short reason naming the specific sections/steps/claims involved." },
+          "reference": { "type": "string", "description": "Optional feature.md section/step or manifest reasoning the judgment relied on." }
+        }
+      }
+    },
+    "unmotivated_elements": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Specific Method steps, parameters, or claims that no Goal/Verification need requires (candidates for UNDERSPECIFIED)."
+    },
+    "logic_breaks": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Specific hard logical breaks in the Goal->Method->Verification->verdict chain (candidates for INCOHERENT)."
+    },
+    "failure_type": {
+      "type": ["string", "null"],
+      "enum": ["MODEL_UNAVAILABLE", "MALFORMED_OUTPUT", "TIMEOUT", null],
+      "description": "Set only when status=UNAVAILABLE; records why no judgment was produced."
+    },
+    "evaluator_version": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["model"],
+      "properties": {
+        "model": { "type": "string", "description": "Independent model id/family — MUST differ from the author model for a genuine second opinion." },
+        "prompt_version": { "type": "string" }
+      }
+    },
+    "reasoning_summary": { "type": "string" },
+    "evaluated_at": { "type": "string", "minLength": 1 }
+  }
+}

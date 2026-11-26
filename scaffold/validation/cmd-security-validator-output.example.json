@@ -1,0 +1,13 @@
+{
+  "status": "APPROVED",
+  "iteration": 1,
+  "sequence": 7,
+  "checks": {
+    "dangerous_command": "PASS",
+    "credential_leak": "PASS",
+    "mo_scope": "PASS",
+    "parameter_scope": "PASS"
+  },
+  "violations": [],
+  "notes": "Read-only 'get NRCellDU=...0001_11 cellBarred'. Verb on the read allowlist, no credentials, target MO present in allowed_mos.json with READ permitted, no parameter modification."
+}

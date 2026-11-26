@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agent-result-envelope",
+  "title": "AgentResult Envelope",
+  "description": "The typed-function boundary between an LLM agent and the deterministic control plane. Every agent, treated as a typed function Agent(inputs) -> AgentResult, MUST emit exactly this envelope to validation/<agent>-result.json. The FSM (workflow/fsm.py) validates this envelope and then decides the next state. The LLM never decides the transition.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["agent", "state", "status", "iteration", "artifacts", "evidence"],
+  "properties": {
+    "agent": {
+      "description": "The reasoning agent that produced this envelope, OR the terminal sentinel 'STOP' for a STOP -> DONE transition (the STOP state has no reasoning agent; the FSM expects exactly 'STOP' there). TICKET -> DONE still uses its reasoning agent 'test-ticket-generator'. No generic null agent is permitted.",
+      "type": "string",
+      "enum": [
+        "test-feature-author",
+        "test-planner",
+        "test-coder",
+        "test-analyzer",
+        "test-verifier",
+        "test-report-generator",
+        "test-rca-analyzer",
+        "test-fix-validator",
+        "test-ticket-generator",
+        "STOP"
+      ]
+    },
+    "state": {
+      "type": "string",
+      "enum": ["FEATURE_AUTHORING", "PLANNING", "CODING", "ANALYZING", "VERIFYING", "SEMANTIC_EVALUATION", "REPORTING", "RCA", "FIX_VALIDATION", "TICKET", "STOP"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["PASS", "CONTINUE", "STOP", "COMPLETE"],
+      "description": "Typed status consumed by the FSM transition table. The LLM proposes a status; the engine (not the LLM) maps (state,status) to the next state."
+    },
+    "iteration": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "artifacts": {
+      "type": "array",
+      "description": "Immutable artifacts this agent produced this step (paths relative to the mission dir).",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "evidence": {
+      "type": "array",
+      "description": "Evidence records backing the status. A PASS status requires a non-empty evidence list (NO EVIDENCE -> NO PASS).",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["source"],
+        "properties": {
+          "source": { "type": "string", "minLength": 1 },
+          "detail": { "type": "string" }
+        }
+      }
+    },
+    "notes": { "type": "string" },
+    "proposed_next_state": {
+      "type": "string",
+      "description": "OPTIONAL. The LLM MAY record which state it believes should run next, but this field is ADVISORY ONLY. The engine ignores it when computing the actual transition and will reject it if it conflicts with the deterministic rule."
+    }
+  }
+}

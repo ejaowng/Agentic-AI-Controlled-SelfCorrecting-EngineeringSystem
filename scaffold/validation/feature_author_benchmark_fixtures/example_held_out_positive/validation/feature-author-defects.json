@@ -1,0 +1,16 @@
+{
+  "schema": "feature-author-defects/v1",
+  "status": "REJECT",
+  "defect_count": 1,
+  "defects": [
+    {
+      "id": "FA-001",
+      "type": "NOT_PLANNABLE",
+      "tag": "[round-trip]",
+      "section": null,
+      "severity": "CRITICAL",
+      "repairable": false,
+      "message": "[round-trip] generated feature.md is NOT consumable by the planner INPUT gate:\n=== INPUT VALIDATION: INPUT_INVALID ===\n  - [schema] constraints/exists: True was expected\n  - [schema] constraints/non_empty: True was expected\n  - [schema] constraints/readable: True was expected\n  - [schema] context/exists: True was expected\n  - [schema] context/non_empty: True was expected\n  - [schema] context/readable: True was expected\n  - [schema] knowledge/exists: True was expected\n  - [schema] knowledge/non_empty: True was expected\n  - [schema] knowledge/readable: True was expected\n  - [schema] network_snapshots/0/exists: True was expected\n  - [input] constraints: file does not exist on disk -> ../../constraints/test-planner-constraints.md\n  - [input] context: file does not exist on disk -> ../../scaffold/context/test-planner-context.md\n  - [input] knowledge: file does not exist on disk -> ../../knowledge/MOBasic.txt\n  - [input] network_snapshots[0]: file does not exist on disk -> ../../networkNodes/DL15.txt"
+    }
+  ]
+}

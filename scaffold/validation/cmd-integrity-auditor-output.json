@@ -1,0 +1,20 @@
+{
+  "status": "OBSERVED",
+  "iteration": 1,
+  "sequence": 28,
+  "quality_score": 1.0,
+  "alignment": "HIGH",
+  "target_milestone": "M10_Rollback",
+  "checks": {
+    "milestone_alignment": "PASS",
+    "mo_alignment": "PASS",
+    "operation_alignment": "PASS",
+    "parameter_alignment": "PASS",
+    "execution_intent_alignment": "PASS"
+  },
+  "execution_observation": "NOT_EVALUATED",
+  "missing_elements": [],
+  "unexpected_elements": [],
+  "milestone_recommendation": null,
+  "reason": "PRE-EXECUTION static checkpoint for M10_Rollback; observational only."
+}

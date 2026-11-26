@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "confidence-evidence-semantic-gate-output-schema",
+  "title": "Confidence / Evidence / Semantic Gate Output (V5.0)",
+  "description": "Strict structural contract for the deterministic Confidence/Evidence/Semantic Gate decision. The Gate is the single place that combines the Analyzer verdict + Test Verifier reliability + evidence completeness + Analyzer confidence + Semantic Evaluator result into ONE routing decision. HARD INVARIANTS (enforced by validate_confidence_evidence_semantic_gate.py in addition to this schema): (1) the Gate NEVER creates or flips a feature verdict -- feature_verdict is analyzer_verdict copied through unchanged, and route=ACCEPT_PASS requires analyzer_verdict=PASS AND verification_status=RELIABLE AND semantic status=PASS AND consistency_score>=SEMANTIC_PASS_THRESHOLD AND evidence_complete AND confidence>=CONFIDENCE_THRESHOLD; (2) a FAIL is never converted to PASS; (3) an UNAVAILABLE semantic evaluation is NEVER auto-trusted -- a RELIABLE PASS with an unavailable evaluator routes to CONTINUE while retries remain, RCA once exhausted; (4) missing/malformed confidence or evidence metrics apply their pessimistic default and are listed in missing_metrics, never treated as favourable.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "route",
+    "feature_verdict",
+    "iteration",
+    "analyzer_verdict",
+    "verification_status",
+    "semantic_status",
+    "consistency_score",
+    "evidence_complete",
+    "confidence_score",
+    "thresholds",
+    "missing_metrics",
+    "reasons",
+    "computed_at"
+  ],
+  "properties": {
+    "route": {
+      "type": "string",
+      "enum": ["ACCEPT_PASS", "SEMANTIC_REVIEW", "RCA", "CONTINUE", "RETRY_SEMANTIC"],
+      "description": "The deterministic routing decision. ACCEPT_PASS -> Report Generator (semantic positive: route follows analyzer PASS + verifier RELIABLE). RETRY_SEMANTIC -> re-run the Semantic Evaluator ONLY (no CODING, does NOT consume an engineering iteration N; bounded by the validation-retry budget M) for a semantic UNAVAILABLE or a borderline SEMANTIC_REVIEW while M retries remain. RCA -> Root Cause Analyzer (FAIL/RELIABLE, a genuine semantic REJECT below the review threshold routes here DIRECTLY, INCONCLUSIVE, or semantic UNAVAILABLE/REVIEW once the M retry budget is exhausted). CONTINUE -> re-enter the loop (UNRELIABLE). SEMANTIC_REVIEW retained for backward compatibility; the engine treats it like RETRY_SEMANTIC."
+    },
+    "feature_verdict": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "INCONCLUSIVE"],
+      "description": "The feature verdict, COPIED THROUGH from analyzer_verdict UNCHANGED. The Gate decides ACCEPTANCE of a PASS, never the verdict itself. This is here so a downstream reader sees that the Gate did not alter the conclusion."
+    },
+    "iteration": { "type": "integer", "minimum": 1 },
+    "analyzer_verdict": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "INCONCLUSIVE"],
+      "description": "Read from the real analyzer output. Copied through; never overridden."
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": ["RELIABLE", "UNRELIABLE", "INCONCLUSIVE"],
+      "description": "Read from the real verifier output (the deterministic reliability authority)."
+    },
+    "semantic_status": {
+      "type": "string",
+      "enum": ["PASS", "CONTINUE", "UNAVAILABLE"],
+      "description": "Read from the semantic-evaluation artifact. UNAVAILABLE means the evaluator failed gracefully; the Gate then applies the deterministic fallback and NEVER auto-trusts a PASS."
+    },
+    "consistency_score": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 100,
+      "description": "The semantic consistency_score (0-100). null when semantic_status=UNAVAILABLE (recorded as a missing metric, never defaulted favourably)."
+    },
+    "semantic_verdict": {
+      "type": ["string", "null"],
+      "enum": ["CONSISTENT", "INCONSISTENT", "INSUFFICIENT", "NOT_EVALUATED", null],
+      "description": "The semantic-quality verdict from the evaluator, for traceability. Not a feature verdict."
+    },
+    "evidence_complete": {
+      "type": "boolean",
+      "description": "From metrics.json analyzer.evidence_complete. Pessimistic default false when missing/null (then recorded in missing_metrics). 'No evidence -> no PASS acceptance.'"
+    },
+    "confidence_score": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "From metrics.json analyzer.confidence_score (0-1). null recorded as a missing metric and treated as 0 for the ACCEPT decision (pessimistic)."
+    },
+    "thresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["semantic_pass_threshold", "semantic_review_threshold", "confidence_threshold"],
+      "description": "The effective (orchestrator-owned) thresholds used for this decision, echoed for auditability. Initial engineering values, calibrate offline.",
+      "properties": {
+        "semantic_pass_threshold": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "semantic_review_threshold": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "confidence_threshold": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "missing_metrics": {
+      "type": "array",
+      "description": "Dotted paths of metrics that were expected but absent/malformed (e.g. 'analyzer.confidence_score', 'semantic.consistency_score'). Each applied its pessimistic default; presence here NEVER improves the route.",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "reasons": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Human-readable, ordered explanation of why this route was chosen (the deterministic decision trail).",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "attempts_exhausted": {
+      "type": "boolean",
+      "description": "Echo of the input flag that governed the UNAVAILABLE fallback branch."
+    },
+    "computed_at": { "type": ["string", "null"] },
+    "notes": { "type": "string" }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "status": "REJECTED",
+  "iteration": 3,
+  "fix_source": {
+    "rca_iteration": 2,
+    "fix_id": "H4"
+  },
+  "checks": {
+    "change_delta": {
+      "status": "FAIL",
+      "changed_parameters": 5,
+      "maximum_allowed": 3,
+      "changes": [
+        { "mo": "NRCellDU=1517115_3001_0001_11", "parameter": "cellBarred", "original": "BARRED", "proposed": "NOT_BARRED", "change_type": "MODIFY" },
+        { "mo": "NRSectorCarrier=27", "parameter": "configuredMaxTxPower", "original": "100", "proposed": "800", "change_type": "MODIFY" },
+        { "mo": "NRSectorCarrier=26", "parameter": "configuredMaxTxPower", "original": "1000", "proposed": "600", "change_type": "MODIFY" },
+        { "mo": "GNBCUCPFunction=1,UeMC=1,UeMCCellProfile=Default", "parameter": "connModeUeAllowedToBarredCellType", "original": "NONE", "proposed": "ALL", "change_type": "MODIFY" },
+        { "mo": "NRCellDU=1517115_3001_0001_10", "parameter": "cellBarred", "original": "NOT_BARRED", "proposed": "BARRED", "change_type": "MODIFY" }
+      ]
+    },
+    "oscillation": {
+      "status": "FAIL",
+      "oscillation_count": 2,
+      "threshold": 1,
+      "oscillating_parameters": [
+        {
+          "mo": "GNBCUCPFunction=1,UeMC=1,UeMCCellProfile=Default",
+          "parameter": "connModeUeAllowedToBarredCellType",
+          "sequence": ["NONE", "ALL", "NONE"]
+        },
+        {
+          "mo": "NRCellDU=1517115_3001_0001_11",
+          "parameter": "cellBarred",
+          "sequence": ["BARRED", "NOT_BARRED", "BARRED"]
+        }
+      ]
+    },
+    "static_mo_rules": {
+      "status": "FAIL",
+      "violations": [
+        {
+          "rule_id": "RULE-PCELL-NOT-BARRED",
+          "mo": "NRCellDU=1517115_3001_0001_10",
+          "parameter": "cellBarred",
+          "detail": "Proposed plan sets the PCell (0001_10) cellBarred=BARRED; the PCell must not be barred during the test."
+        }
+      ]
+    },
+    "fix_consistency": {
+      "status": "FAIL",
+      "unmatched_changes": [
+        {
+          "mo": "NRSectorCarrier=26",
+          "parameter": "configuredMaxTxPower",
+          "detail": "RCA fix referenced connModeUeAllowedToBarredCellType only; the PCell power change is not attributable to any RCA fix suggestion."
+        }
+      ]
+    }
+  },
+  "decision": {
+    "status": "REJECTED",
+    "reason": "Fix changes 5 parameters while the maximum allowed is 3; it also oscillates connModeUeAllowedToBarredCellType (NONE->ALL->NONE), bars the PCell (RULE-PCELL-NOT-BARRED), and includes changes not attributable to the RCA suggestion. Manual engineering review required."
+  },
+  "notes": "REJECTED at the pre-apply Fix Gate. The loop hard-stops and the Ticket Generator is invoked with this rejection report as an additional validated input."
+}

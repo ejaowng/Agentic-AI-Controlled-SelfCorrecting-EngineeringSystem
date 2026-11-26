@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "allowed_mos-schema",
+  "title": "Allowed MO Scope (command sub-loop security boundary)",
+  "description": "The deterministic security scope the Test Planner derives from the validated test plan. It is the fixed boundary the per-command Command Security Validator enforces during CODING: every affected MO must appear here, and a `set` is only permitted on an MO whose allowed_operations include MODIFY and whose parameter/value is listed. It is authored ONCE by PLANNING (never invented by the adaptive Coder at run time) and is IMMUTABLE for the rest of the run. Structure mirrors allowed_mos.example.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mos"],
+  "properties": {
+    "mos": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Every MO the plan touches (from mo_dependencies[].mo_name and every test_steps[].mo_ref). Give MODIFY ONLY to MOs a plan step actually writes; everything else is READ only.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mo_id", "role", "allowed_operations"],
+        "properties": {
+          "mo_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The MO address/type the plan references (e.g. 'NRCellDU=1517115_3001_0001_11'). A command MO is in scope when it matches, is a prefix of, or is prefixed by an mo_id here."
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(PCell|SCell|PSCell|SpCell|Neighbor)(_[A-Za-z0-9]+)*$",
+            "description": "REQUIRED. The plan role of this MO. Must begin with a recognized base role (PCell, SCell, PSCell, SpCell, Neighbor) optionally followed by one or more '_suffix' qualifiers (e.g. PCell, SCell, PCell_carrier, SCell_carrier, SCell_relation, PCell_cu, PCell_to_SCell_relation). Used for deterministic role-constraint checks (e.g. the PCell must never be barred). It is REQUIRED so those checks can never silently no-op on a missing role; the base token is matched case-insensitively by the validators."
+          },
+          "allowed_operations": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "Operations the plan actually needs on this MO. READ-only for cells only inspected; add MODIFY only when a plan step writes the MO.",
+            "items": {
+              "type": "string",
+              "enum": ["READ", "MODIFY"]
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "type": "array",
+      "description": "Optional per-parameter value allowlist. For every attribute a `set` step changes, list the parameter and its permitted values so the Security Validator can enforce value/bounds deterministically.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["parameter", "allowed_values"],
+        "properties": {
+          "parameter": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The MO attribute name a plan step modifies (e.g. 'cellBarred')."
+          },
+          "allowed_values": {
+            "type": "array",
+            "minItems": 1,
+            "description": "The exact set of values the plan is permitted to set the parameter to.",
+            "items": {
+              "type": ["string", "number", "boolean"]
+            }
+          }
+        }
+      }
+    }
+  }
+}

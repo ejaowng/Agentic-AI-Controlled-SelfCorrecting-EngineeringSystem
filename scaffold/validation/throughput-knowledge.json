@@ -1,0 +1,78 @@
+{
+  "$schema_note": "CODE-OWNED, FEATURE-INDEPENDENT throughput-measurement knowledge catalog. It is the SOLE registry of (a) reusable throughput knowledge IDs + versions, (b) the integrity digest (sha256) of each knowledge body file (the throughput-measurement SKILL.md), and (c) the required_topics[] whose phrases the Feature Author must render into feature.md's '## Measurement Knowledge' section so downstream agents consume the knowledge FROM THE ARTIFACT, not from a path. It names NO feature, MO, counter, cell, node, frequency, role, topology, or lab. It describes counter SEMANTICS and SELECTION PRINCIPLES only; a mission's actual counter/role/topology selection stays in that mission's TestGoal.md / feature.md / runtime artifacts. Auto-selection is INTENT-based: a mission loads a knowledge id only when an in-scope measurement requirement needs it (see throughput_knowledge.py). This registry is fail-closed: a missing/malformed catalog or body, an unknown id, or an integrity mismatch is an ERROR, never a silent skip.",
+  "registry_version": "1.0",
+  "default_knowledge": "throughput-measurement",
+  "match_rule": "case_insensitive_substring",
+  "knowledge": {
+    "throughput-measurement": {
+      "version": "1.1.0",
+      "title": "PM-counter throughput measurement (feature-independent)",
+      "skill": "throughput-measurement",
+      "body_file": "../../.kiro/skills/throughput-measurement/SKILL.md",
+      "body_sha256": "1e2bfd5560329f52a1aa5b5ebdb5adc48dfc1ba749e11719ea19d547cd26964d",
+      "applies_when": "A test measures data-plane throughput (DL or UL) by reading PM byte/PDU-volume counters from node MOs and computing a rate over a traffic window. It does NOT apply to features that do not measure throughput from PM counters.",
+      "required_topics": [
+        {
+          "id": "counter_discovery",
+          "phrase": "PM counter discovery and counter semantics",
+          "summary": "Discover the applicable PM counters live on the node/MO under test and read each counter's own MOM definition (what it counts, its unit, and its aggregation level) before using it. Do not assume a counter's meaning from its name."
+        },
+        {
+          "id": "periodic_sampling",
+          "phrase": "periodic PM counter sampling",
+          "summary": "Collect the selected counter PERIODICALLY at a configurable interval throughout the traffic window (not only at the start and end), so per-interval throughput and fluctuations are observable. The sampling interval is a configurable per-mission value and is NOT fixed here. For each sample record a timestamp immediately BEFORE and immediately AFTER the pget read (to preserve collection timing and latency) on an unambiguous time basis (epoch seconds plus ISO-8601 UTC)."
+        },
+        {
+          "id": "pget_snapshot_delta",
+          "phrase": "pget snapshot collection and counter-delta calculation",
+          "summary": "Each periodic sample is a read-only pget of the selected counter with its own recorded timestamp; throughput over any interval is the delta between two consecutive valid samples. Record the exact pget command, the MO identity, the counter value, and the before/after timestamps of every sample. Two-point (start/end only) collection is the degenerate single-interval case of this method."
+        },
+        {
+          "id": "sample_file_evidence",
+          "phrase": "per-carrier PM sample file evidence",
+          "summary": "Save the raw samples for EACH carrier to a SEPARATE file (one carrier per file; samples from different carriers must never be mixed). Each sample records counter name, value, unit, node, MO/cell identity, carrier identity, sample status, the before/after collection timestamps, and the raw pget output. These files are runtime evidence from which the Analyzer re-derives throughput independently of any value the collector reported."
+        },
+        {
+          "id": "units_formula",
+          "phrase": "throughput units and calculation formula",
+          "summary": "Per interval between two consecutive valid samples: throughput = unit_scale x (counter[i+1] - counter[i]) / (actual_elapsed_seconds[i..i+1]), using the ACTUAL elapsed time between the recorded sample timestamps (never the nominal configured interval); apply the counter's own unit (e.g. a byte-volume counter uses unit_scale = 8). Compute the OVERALL per-carrier figure as the cumulative total valid counter delta divided by the corresponding total actual elapsed time over the valid window \u2014 NOT an unweighted average of the per-interval rates (which is wrong when sample durations differ). Retain the per-interval values to show fluctuations."
+        },
+        {
+          "id": "traffic_window_alignment",
+          "phrase": "traffic-window alignment of samples",
+          "summary": "Correlate the samples to the ACTUAL traffic start and end timestamps and compute the overall throughput over the valid traffic-active window ONLY \u2014 do not average across the whole collection session, which dilutes the rate if collection runs longer than traffic. Do not assume every sample in a long collection belongs to the active traffic interval. If the samples cannot establish a valid traffic-aligned interval, report INCONCLUSIVE rather than inventing or extrapolating a throughput."
+        },
+        {
+          "id": "counter_selection_principle",
+          "phrase": "counter selection principle (per-role versus aggregate)",
+          "summary": "Prefer the counter whose MOM definition attributes volume to the role/scope being measured (e.g. a per-UE or per-role counter) as the PRIMARY figure. A broader counter that aggregates multiple roles or scopes across a function may include more traffic than the measured scope and is NOT an interchangeable primary; it may serve only as a secondary cross-check, and only if its attribution to the measured scope is demonstrated in the same evidence. The actual primary/secondary counters are a per-mission selection, not fixed here."
+        },
+        {
+          "id": "runtime_identity",
+          "phrase": "runtime cell/MO identity and evidence correlation",
+          "summary": "The measured cell/MO identities are runtime data selected at execution time and may differ by lab/setup; record the selected node, MO, cell identity (where available), band, ARFCN/frequency, and PCI in a runtime selection artifact, and correlate every counter read and serving-cell observation to that recorded identity."
+        },
+        {
+          "id": "serving_cell_evidence",
+          "phrase": "serving-cell verification and handover evidence",
+          "summary": "Prove from UE/network runtime evidence which cell is serving the measured traffic at the boundaries of the window and that no serving-cell change/handover occurred during it; identify the cell unambiguously (cell identity where available, else a recorded PCI+ARFCN->MO mapping). If only boundary observations are available, state that limitation honestly rather than claiming continuous proof."
+        },
+        {
+          "id": "window_validity",
+          "phrase": "measurement-window validity and invalid-sample handling",
+          "summary": "A window is a valid throughput result ONLY if traffic flowed and the counter advanced over a traffic-aligned interval. Explicitly detect and EXCLUDE invalid data: missing samples, invalid or non-monotonic timestamps, non-positive elapsed time, counter resets or unexpected decreases, and other invalid deltas \u2014 never silently bridge an invalid gap as if it were valid throughput. Clearly distinguish a VALID LOW throughput result from INSUFFICIENT/INVALID measurement evidence: a non-advancing counter, no traffic, an unproven/changed serving cell, or no valid traffic-aligned interval is INCONCLUSIVE (re-collect), not a throughput figure."
+        },
+        {
+          "id": "complementary_evidence",
+          "phrase": "UE/iPerf complementary evidence",
+          "summary": "UE-side throughput (e.g. an iPerf3 summary over the same window) is COMPLEMENTARY evidence recorded alongside the counter-derived figure, not a substitute for the node-counter measurement."
+        },
+        {
+          "id": "limitations_applicability",
+          "phrase": "counter limitations and measurement applicability",
+          "summary": "State the measurement's limitations and applicability: counter aggregation scope, boundary-only versus continuous serving-cell evidence, clock/epoch accuracy, and that a counter is usable as a primary figure only where its MOM-defined attribution matches the scope under test."
+        }
+      ]
+    }
+  }
+}

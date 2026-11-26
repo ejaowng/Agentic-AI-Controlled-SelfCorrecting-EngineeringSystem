@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "iteration": 1,
+  "plan_id": "PLAN-001",
+  "revision": 2,
+  "parent_revision": 1,
+  "deviation_id": "DEV-001",
+  "created_at": "2026-10-18T06:59:12.679045-05:00",
+  "checks": {
+    "objective_preserved": {
+      "status": "PASS",
+      "violations": []
+    },
+    "required_steps_present": {
+      "status": "PASS",
+      "violations": []
+    },
+    "required_evidence_present": {
+      "status": "PASS",
+      "violations": []
+    },
+    "pass_fail_criteria_unchanged": {
+      "status": "PASS",
+      "violations": []
+    },
+    "dependencies_valid": {
+      "status": "PASS",
+      "violations": []
+    },
+    "no_forbidden_change": {
+      "status": "PASS",
+      "violations": []
+    }
+  },
+  "notes": "Objective, steps, evidence, pass/fail criteria and dependencies preserved by an additive LOCAL/STEP parameter override; validate_plan_integrity.py re-checks against the immutable baseline."
+}

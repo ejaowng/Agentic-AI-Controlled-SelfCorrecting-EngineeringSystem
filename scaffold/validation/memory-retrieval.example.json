@@ -1,0 +1,51 @@
+{
+  "consumer": "rca",
+  "query": {
+    "text": "SCell addition failure + missing RRC SCellToAddModList + existing SCell relation + active traffic",
+    "feature": "NR Preemptive Mobility Management",
+    "release": "26.Q3",
+    "failure_type": "CONFIGURATION_ERROR",
+    "mos": ["NRCellDU", "NRCellRelation", "connModeUeAllowedToBarredCellType"]
+  },
+  "candidates": [
+    {
+      "memory_id": "EP-2026-00981",
+      "similarity": 0.91,
+      "feature_match": true,
+      "failure_type_match": true,
+      "mo_match": true,
+      "resolution_validated": true,
+      "evidence_quality": 0.95,
+      "applicability": "APPLICABLE",
+      "contradiction_reason": null,
+      "rerank_score": 0.93
+    },
+    {
+      "memory_id": "EP-2026-00742",
+      "similarity": 0.89,
+      "feature_match": true,
+      "failure_type_match": false,
+      "mo_match": false,
+      "resolution_validated": true,
+      "evidence_quality": 0.7,
+      "applicability": "CONTRADICTED",
+      "contradiction_reason": "Historical fix targeted parameter X, but current live state shows X already correct",
+      "rerank_score": 0.41
+    },
+    {
+      "memory_id": "EP-2026-00655",
+      "similarity": 0.87,
+      "feature_match": true,
+      "failure_type_match": true,
+      "mo_match": false,
+      "resolution_validated": false,
+      "evidence_quality": 0.6,
+      "applicability": "APPLICABLE",
+      "contradiction_reason": null,
+      "rerank_score": 0.62
+    }
+  ],
+  "selected": ["EP-2026-00981", "EP-2026-00655"],
+  "retrieval_latency_ms": 42,
+  "computed_at": "2026-09-26T16:00:10-05:00"
+}

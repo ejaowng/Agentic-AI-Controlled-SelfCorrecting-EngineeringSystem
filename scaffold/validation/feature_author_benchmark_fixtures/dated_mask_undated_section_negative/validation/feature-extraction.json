@@ -1,0 +1,104 @@
+{
+  "status": "PASS",
+  "feature_doc": "feature-source.md",
+  "feature_md": "feature.md",
+  "sections": [
+    {
+      "key": "feature",
+      "heading": "Feature",
+      "provenance": "SOURCE",
+      "grounded": true,
+      "source_quotes": [
+        "Feature Alpha Blocking Test"
+      ]
+    },
+    {
+      "key": "test_case",
+      "heading": "Test Case",
+      "provenance": "SOURCE",
+      "grounded": true,
+      "source_quotes": [
+        "Test case TC-ALPHA-1 verify blocking behaviour"
+      ]
+    },
+    {
+      "key": "goal",
+      "heading": "Goal / Objective",
+      "provenance": "SOURCE",
+      "grounded": true,
+      "source_quotes": [
+        "the barred cell is not added as an SCell during downlink traffic"
+      ]
+    },
+    {
+      "key": "scope",
+      "heading": "Feature Focus",
+      "provenance": "SOURCE",
+      "grounded": true,
+      "source_quotes": [
+        "single node intra-gNB carrier aggregation blocking path with one UE"
+      ]
+    },
+    {
+      "key": "method",
+      "heading": "Testing Method",
+      "provenance": "SOURCE",
+      "grounded": true,
+      "source_quotes": [
+        "configure the cell as barred, start logging, attach the UE, run downlink traffic, stop logging, roll back"
+      ]
+    },
+    {
+      "key": "logging",
+      "heading": "Logging Sequence",
+      "provenance": "SOURCE",
+      "grounded": true,
+      "source_quotes": []
+    },
+    {
+      "key": "traffic",
+      "heading": "Traffic Pattern",
+      "provenance": "SOURCE",
+      "grounded": true,
+      "source_quotes": [
+        "a single downlink iPerf3 flow for the configured duration"
+      ]
+    },
+    {
+      "key": "key_mos",
+      "heading": "Key MOs",
+      "provenance": "SOURCE",
+      "grounded": true,
+      "source_quotes": [
+        "NRCellDU cellBarred attribute set to BARRED"
+      ]
+    },
+    {
+      "key": "verification",
+      "heading": "Verification Criteria",
+      "provenance": "SOURCE",
+      "grounded": true,
+      "source_quotes": [
+        "PASS when the trace shows all traffic stayed on the PCell",
+        "FAIL when the barred cell is added as an SCell"
+      ]
+    },
+    {
+      "key": "report",
+      "heading": "Report",
+      "provenance": "SOURCE",
+      "grounded": true,
+      "source_quotes": [
+        "Alpha Blocking Test report including the trace and the iPerf3 summary"
+      ]
+    },
+    {
+      "key": "analysis_log_file",
+      "heading": "Analysis Log File",
+      "provenance": "SOURCE",
+      "grounded": true,
+      "source_quotes": []
+    }
+  ],
+  "feature_md_sha256": "589805aed8f118745b1074c8a9588a6b3c9a72196dd1c8faaf7c9d216820ecdb"
+}

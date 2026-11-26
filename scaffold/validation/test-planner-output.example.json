@@ -1,0 +1,70 @@
+{
+  "status": "PASS",
+  "test_plan_id": "CRGNB_26Q2_FT019_PMM_SCELL_BARRED",
+  "evidence_profile": "RCA_CALL_FLOW",
+  "objective": "Verify that SCell Selection for Intra-gNB DL Carrier Aggregation does not include any barred cells; the barred SCell candidate must not be configured for the UE and all traffic remains on the PCell.",
+  "preconditions": [
+    "Node CRGNB 1517115 reachable via moshell at 2001:1b70:4294:fd0a::34",
+    "PCell 1517115_3001_0001_10 UNLOCKED/ENABLED",
+    "SCell candidate 1517115_3001_0001_11 UNLOCKED/ENABLED",
+    "CA-capable UE R5CY14EKT4V available on the RDT"
+  ],
+  "network_configuration": [
+    { "item": "PCell NRSectorCarrier=26 arfcnDL", "value": "650006", "source": "snapshot", "reference_only": true },
+    { "item": "SCell NRSectorCarrier=27 arfcnDL", "value": "655320", "source": "snapshot", "reference_only": true },
+    { "item": "PCell power > SCell power", "value": "500mW vs 100mW", "source": "live_check", "reference_only": false }
+  ],
+  "mo_dependencies": [
+    { "mo_name": "NRCellDU", "attribute": "administrativeState", "check_and_create_step_id": "0.2" },
+    { "mo_name": "NRCellDU", "attribute": "cellBarred", "check_and_create_step_id": "2.1" },
+    { "mo_name": "NRSectorCarrier=27", "attribute": "configuredMaxTxPower", "check_and_create_step_id": "1.2" },
+    { "mo_name": "NRCellCU,NRCellRelation", "attribute": "sCellCandidate", "check_and_create_step_id": "0.6" },
+    { "mo_name": "GNBCUCPFunction=1,UeMC=1,UeMCCellProfile=Default", "attribute": "connModeUeAllowedToBarredCellType", "check_and_create_step_id": "2.2" }
+  ],
+  "test_steps": [
+    { "step_id": "0.1", "phase": "Pre-Test", "action": "lt all — enumerate MOs and confirm node reachable", "expected_result": "MOs present, node reachable", "evidence": "moshell output listing MOs" },
+    { "step_id": "0.2", "phase": "Pre-Test", "action": "get GNBDUFunction=15171153001_5GDU_PLDL15,NRCellDU=1517115_3001_0001_10 administrativeState; unlock if LOCKED", "expected_result": "PCell UNLOCKED/ENABLED", "evidence": "moshell get output", "mo_ref": "GNBDUFunction=15171153001_5GDU_PLDL15,NRCellDU=1517115_3001_0001_10" },
+    { "step_id": "0.6", "phase": "Pre-Test", "action": "get GNBCUCPFunction=1,NRCellCU=1517115_3001_0001_10,NRCellRelation=1517115_3001_0001_11 sCellCandidate; check-and-create relation and set sCellCandidate=2 if missing", "expected_result": "Relation exists with sCellCandidate=2", "evidence": "moshell get output", "mo_ref": "GNBCUCPFunction=1,NRCellCU=1517115_3001_0001_10,NRCellRelation=1517115_3001_0001_11" },
+    { "step_id": "1.2", "phase": "Power", "action": "LOCK GNBDUFunction=15171153001_5GDU_PLDL15,NRSectorCarrier=1517115_3001_0001_11, set configuredMaxTxPower 100, UNLOCK", "expected_result": "SCell power = 100mW, lower than PCell", "evidence": "moshell get configuredMaxTxPower", "mo_ref": "GNBDUFunction=15171153001_5GDU_PLDL15,NRSectorCarrier=1517115_3001_0001_11" },
+    { "step_id": "2.1", "phase": "Barring", "action": "set GNBDUFunction=15171153001_5GDU_PLDL15,NRCellDU=1517115_3001_0001_11 cellBarred 0 (BARRED)", "expected_result": "cellBarred = 0 (BARRED)", "evidence": "moshell get cellBarred", "mo_ref": "GNBDUFunction=15171153001_5GDU_PLDL15,NRCellDU=1517115_3001_0001_11" },
+    { "step_id": "2.2", "phase": "Barring", "action": "set GNBDUFunction=15171153001_5GDU_PLDL15,NRCellDU=1517115_3001_0001_11 connModeUeAllowedToBarredCellType 3 (NONE)", "expected_result": "connModeUeAllowedToBarredCellType = 3 (NONE)", "evidence": "moshell get output", "mo_ref": "GNBDUFunction=15171153001_5GDU_PLDL15,NRCellDU=1517115_3001_0001_11" },
+    { "step_id": "3.5", "phase": "Traffic", "action": "Run DL iperf3 reverse mode 240s while logging", "expected_result": "DL traffic flows to UE on PCell", "evidence": "trace log + iperf3 output" }
+  ],
+  "expected_results": [
+    "Barred cell 1517115_3001_0001_11 is not configured as SCell during traffic",
+    "All DL traffic stays on PCell 1517115_3001_0001_10"
+  ],
+  "pass_criteria": [
+    { "criterion": "Barred cell 1517115_3001_0001_11 is NOT configured as an SCell during active DL traffic", "evidence_source": "UE context / trace log" },
+    { "criterion": "No SCell addition of the barred cell occurs", "evidence_source": "PM event / trace log" },
+    { "criterion": "All user-plane traffic remains on PCell with no traffic on the SCell", "evidence_source": "PM counters / trace log" }
+  ],
+  "failure_criteria": [
+    { "criterion": "Barred cell is configured as an SCell for the UE", "evidence_source": "UE context / trace log" },
+    { "criterion": "Traffic is observed on the barred SCell", "evidence_source": "PM counters / trace log" }
+  ],
+  "evidence_requirements": [
+    { "evidence": "UE context showing SCell configuration list", "type": "UE_context" },
+    { "evidence": "PM events for SCell add/change", "type": "PM_event" },
+    { "evidence": "Trace log capturing RRC Setup and UE Context Setup", "type": "trace" }
+  ],
+  "execution_constraints": [
+    "One objective per .mos script; one attribute per get/set line",
+    "lt all must be first command in every .mos file",
+    "LOCK NRSectorCarrier before changing configuredMaxTxPower, then UNLOCK",
+    "Logging order: stop log -> detach UE -> start log -> attach UE -> traffic -> stop log"
+  ],
+  "source_references": [
+    { "path": "Feature Presentation NR Preemptive Mobility Management.pptx", "kind": "feature_doc" },
+    { "path": "../../constraints/test-planner-constraints.md", "kind": "constraints" },
+    { "path": "context/test-planner-context.md", "kind": "context" },
+    { "path": "../../knowledge/MOBasic.txt", "kind": "knowledge" },
+    { "path": "../../networkNodes/DL15.txt", "kind": "snapshot" }
+  ],
+  "rollback_steps": [
+    "Restore connModeUeAllowedToBarredCellType to original (expect 0)",
+    "Restore cellBarred to original (expect 1)",
+    "Restore SCell/PCell power via LOCK/set/UNLOCK",
+    "Delete NRCellRelation if created in step 0.6"
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "memory-retrieval-schema",
+  "title": "Episodic Memory Retrieval Record",
+  "description": "The orchestrator-owned record of ONE retrieval for a consumer (Planner §1.4 or RCA §RCA.-1). It documents the Top-K -> deterministic filter/rerank -> Top-20 pipeline so retrieval is auditable and explainable. High embedding similarity does NOT imply engineering relevance: only APPLICABLE candidates that survive filtering/reranking may be selected. The LLM does NOT compute similarity, rerank_score, applicability, or contradiction — those are deterministic/orchestrator-owned. This record is PASSIVE and never gates the consumer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["consumer", "query", "candidates", "selected", "computed_at"],
+  "properties": {
+    "consumer": { "type": "string", "enum": ["planner", "rca", "coder", "author"], "description": "Which agent this retrieval feeds. The Planner query asks 'what should I avoid/verify?'; the RCA query is a failure-signature ('given these symptoms, what happened before?'); Coder/Author use advisory execution/authoring queries." },
+    "query": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "feature": { "type": ["string", "null"] },
+        "release": { "type": ["string", "null"] },
+        "failure_type": { "type": ["string", "null"] },
+        "mos": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "description": "Semantic Top-K candidates BEFORE deterministic filtering. Each carries similarity + the deterministic labels the orchestrator computed.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["memory_id", "similarity", "applicability"],
+        "properties": {
+          "memory_id": { "type": "string", "minLength": 1 },
+          "similarity": { "type": "number", "minimum": 0, "maximum": 1, "description": "Textual closeness only." },
+          "feature_match": { "type": ["boolean", "null"] },
+          "failure_type_match": { "type": ["boolean", "null"] },
+          "mo_match": { "type": ["boolean", "null"] },
+          "resolution_validated": { "type": ["boolean", "null"] },
+          "evidence_quality": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "applicability": { "type": "string", "enum": ["APPLICABLE", "NOT_APPLICABLE", "CONTRADICTED"], "description": "Deterministic label vs current live state. CONTRADICTED/NOT_APPLICABLE are excluded from selected regardless of similarity." },
+          "contradiction_reason": { "type": ["string", "null"] },
+          "rerank_score": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Deterministic, orchestrator-owned. NOT computed by the LLM." }
+        }
+      }
+    },
+    "selected": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Top-N (up to 20) APPLICABLE memories injected into the consumer. Every selected id MUST appear in candidates with applicability=APPLICABLE.",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "selected_details": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Per selected memory: its type and lesson, carried so the input generators can inject the lesson into the agent's working context (#4) and the memory-attention gate can detect constraint-type / REJECTED_FIX lessons. Orchestrator-owned; one entry per selected id.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["memory_id"],
+        "properties": {
+          "memory_id": { "type": "string", "minLength": 1 },
+          "memory_type": { "type": ["string", "null"] },
+          "lesson": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "retrieval_latency_ms": { "type": ["number", "null"], "minimum": 0 },
+    "computed_at": { "type": "string", "minLength": 1 }
+  }
+}

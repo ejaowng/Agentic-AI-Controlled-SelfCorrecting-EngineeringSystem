@@ -1,0 +1,22 @@
+{
+  "iteration": 1,
+  "sequence": 7,
+  "command": {
+    "command": "get NRCellDU=1517115_3001_0001_11 cellBarred",
+    "execution_intent": "verify_state",
+    "target_milestone": "M3",
+    "expected_observation": "SCell 1517115_3001_0001_11 cellBarred is BARRED",
+    "affected_mos": ["NRCellDU=1517115_3001_0001_11"]
+  },
+  "test_plan": {
+    "path": "validation/test-planner-output.example.json",
+    "exists": true
+  },
+  "milestone_state": {
+    "path": "validation/milestone_state.example.json",
+    "exists": true
+  },
+  "previous_commands": [
+    { "sequence": 6, "command": "lt all" }
+  ]
+}

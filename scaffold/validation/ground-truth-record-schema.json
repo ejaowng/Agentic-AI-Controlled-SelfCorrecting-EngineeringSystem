@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ground-truth-record-schema",
+  "title": "Ground-Truth Label Record (V5.0)",
+  "description": "One append-only record capturing a completed mission's PREDICTED outcome (what the workflow decided) paired with the HUMAN/TRUSTED ground-truth outcome. Written AFTER a mission completes and a human/trusted reviewer confirms the real outcome. Records accumulate in results/ground-truth-log.jsonl (one JSON object per line) and feed the OFFLINE Correlation Auditor. The ground-truth label NEVER comes from the workflow's own unverified verdict; it comes from human/trusted review. Nothing here feeds back into a live verdict.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run_id", "predicted_verdict", "ground_truth_verdict", "ground_truth_source", "labeled_at"],
+  "properties": {
+    "run_id": { "type": "string", "minLength": 1, "description": "Stable id for the completed run/mission (e.g. workflow_id or mission+iteration)." },
+    "predicted_verdict": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "INCONCLUSIVE"],
+      "description": "The workflow's predicted feature verdict for the run (from the gate decision feature_verdict / analyzer verdict)."
+    },
+    "gate_route": {
+      "type": ["string", "null"],
+      "enum": ["ACCEPT_PASS", "SEMANTIC_REVIEW", "RCA", "CONTINUE", null],
+      "description": "The Confidence/Evidence/Semantic Gate route for the run, for auditability (optional)."
+    },
+    "ground_truth_verdict": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "INCONCLUSIVE"],
+      "description": "The human/trusted confirmed real outcome. NEVER the workflow's own unverified verdict."
+    },
+    "ground_truth_source": {
+      "type": "string",
+      "minLength": 2,
+      "description": "Origin of the label, e.g. 'human_review', 'trusted_regression_suite'. Must not be the workflow's own verdict."
+    },
+    "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Analyzer raw_confidence (state semantics in notes if it is the adjusted one)." },
+    "semantic_score": { "type": ["integer", "null"], "minimum": 0, "maximum": 100, "description": "consistency_score for the run, or null if the evaluator was UNAVAILABLE." },
+    "evaluator_available": { "type": ["boolean", "null"], "description": "false when the semantic evaluator was UNAVAILABLE for the run." },
+    "feature": { "type": ["string", "null"] },
+    "labeled_at": { "type": "string", "minLength": 1, "description": "ISO timestamp when the human/trusted label was recorded." },
+    "notes": { "type": "string" }
+  }
+}

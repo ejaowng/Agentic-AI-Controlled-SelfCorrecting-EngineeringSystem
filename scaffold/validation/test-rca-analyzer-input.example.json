@@ -1,0 +1,43 @@
+{
+  "iteration": 1,
+  "max_iterations": 3,
+  "test_plan": {
+    "path": "validation/test-planner-output.example.json",
+    "exists": true,
+    "readable": true,
+    "non_empty": true
+  },
+  "test_execution": {
+    "path": "validation/test-coder-output.example.json",
+    "exists": true,
+    "readable": true,
+    "iteration": 1
+  },
+  "analyzer_result": {
+    "path": "results/test-analyzer-output.failed.example.json",
+    "exists": true,
+    "readable": true,
+    "status": "CONTINUE",
+    "verdict": "FAIL",
+    "iteration": 1
+  },
+  "logs": [
+    {
+      "path": "results/LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+      "exists": true,
+      "readable": true,
+      "non_empty": true
+    }
+  ],
+  "environment_state": {
+    "source": "coder_output",
+    "captured": true,
+    "mo_values": [
+      { "mo_name": "NRCellDU=1517115_3001_0001_11", "attribute": "cellBarred", "value": "0 (BARRED)" },
+      { "mo_name": "GNBCUCPFunction=1,UeMC=1,UeMCCellProfile=Default", "attribute": "connModeUeAllowedToBarredCellType", "value": "1 (ALL) — NOT set to NONE" }
+    ]
+  },
+  "previous_fix_suggestions": {
+    "exists": false
+  }
+}

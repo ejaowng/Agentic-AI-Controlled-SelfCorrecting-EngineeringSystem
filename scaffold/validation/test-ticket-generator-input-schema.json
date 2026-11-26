@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-ticket-generator-input-schema",
+  "title": "Test Ticket Generator Input",
+  "description": "Structural + semantic contract for everything the Ticket Generator must receive BEFORE it writes a defect ticket. The generator only operates on a VALIDATED final RCA: gate order is Final RCA -> RCA Output Validator -> VALID? -> Ticket Generator. The validator re-opens the RCA output on disk and confirms it is a final RCA (status=STOP) with root cause, evidence, impact, reproduction, and (if applicable) a fix suggestion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rca_output",
+    "requirements"
+  ],
+  "properties": {
+    "rca_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: Final RCA = valid. Points at results/test-rca-analyzer-output.json; must be a final RCA (status STOP) and must have passed the RCA output validator.",
+      "required": ["path", "exists", "readable", "status", "rca_validated"],
+      "properties": {
+        "path":          { "type": "string", "minLength": 1 },
+        "exists":        { "const": true },
+        "readable":      { "const": true },
+        "status":        { "const": "STOP", "description": "Ticket is only generated from a final RCA (status=STOP)." },
+        "rca_validated": { "const": true, "description": "The RCA output passed validate_test_rca_analyzer.py --output." }
+      }
+    },
+
+    "requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The presence requirements the RCA must satisfy for a ticket to be generated. Each flag is cross-checked against the RCA content on disk by the validator.",
+      "required": [
+        "root_cause_present",
+        "evidence_present",
+        "impact_present",
+        "reproduction_present",
+        "fix_suggestion_present_if_applicable"
+      ],
+      "properties": {
+        "root_cause_present":   { "const": true },
+        "evidence_present":     { "const": true },
+        "impact_present":       { "const": true },
+        "reproduction_present": { "const": true },
+        "fix_suggestion_present_if_applicable": {
+          "const": true,
+          "description": "For a FIXABLE classification a fix suggestion must be present; for a confirmed FEATURE_BUG it may be absent."
+        }
+      }
+    }
+  }
+}

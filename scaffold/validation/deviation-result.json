@@ -1,0 +1,61 @@
+{
+  "status": "APPROVE",
+  "deviation_id": "DEV-001",
+  "iteration": 1,
+  "sequence": 7,
+  "created_at": "2026-10-18T06:59:12.173470-05:00",
+  "checks": {
+    "eligibility": {
+      "status": "PASS",
+      "failure_classification": "PLAN_GAP",
+      "detail": "PLAN_GAP is deviation-eligible."
+    },
+    "evidence_sufficiency": {
+      "status": "PASS",
+      "missing_evidence": [],
+      "detail": "command_response present"
+    },
+    "objective_preservation": {
+      "status": "PASS",
+      "violations": [],
+      "route_to": null,
+      "detail": "objective_unchanged asserted"
+    },
+    "scope": {
+      "status": "PASS",
+      "scope": "STEP",
+      "steps_affected": 1,
+      "max_steps_affected": 1,
+      "route_to": null,
+      "detail": "STEP within 1/1 steps"
+    },
+    "mutation_limits": {
+      "status": "PASS",
+      "deviations_this_attempt": 1,
+      "max_deviations_per_attempt": 2,
+      "deviations_this_step": 1,
+      "max_deviations_per_step": 1,
+      "parameter_changes": 1,
+      "max_parameter_changes_per_deviation": 3,
+      "detail": "within caps"
+    },
+    "oscillation": {
+      "status": "PASS",
+      "oscillation_count": 0,
+      "threshold": 1,
+      "history": [
+        "connModeUeAllowedToBarredCellType=NONE",
+        "connModeUeAllowedToBarredCellType=NONE",
+        "connModeUeAllowedToBarredCellType=NONE",
+        "connModeUeAllowedToBarredCellType=NONE"
+      ],
+      "detail": "no excess oscillation"
+    }
+  },
+  "decision": {
+    "status": "APPROVE",
+    "route_to": "EXECUTE",
+    "rejection_reason": null
+  },
+  "notes": "Deterministic \u00a7C4 verdict. APPROVE = allowed to be tried, not proven correct."
+}

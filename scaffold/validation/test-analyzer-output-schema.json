@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-analyzer-output-schema",
+  "title": "Test Analyzer Output",
+  "description": "Strict structural contract for the Test Analyzer's structured verdict. The analyzer MUST NOT simply return PASS; it must produce claim + evidence. Every claim carries a boolean result and a list of evidence records (source / location / observation). Semantic rules (no evidence -> no PASS; every mandatory pass criterion has at least one evidence record; verdict consistent with claims and confidence) are enforced by validate_test_analyzer.py in addition to this structural schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "verdict",
+    "iteration",
+    "claims",
+    "confidence"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["PASS", "CONTINUE"],
+      "description": "Workflow status: PASS if the test passed, CONTINUE if the test failed OR the verdict is INCONCLUSIVE (evidence unavailable). Must be consistent with verdict."
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "INCONCLUSIVE"],
+      "description": "Engineering verdict. PASS<->status PASS; FAIL<->status CONTINUE; INCONCLUSIVE<->status CONTINUE (evidence unavailable / analysis impossible, e.g. log-download failure - see failure_type)."
+    },
+    "iteration": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Iteration this analysis belongs to; must match the log/coder iteration."
+    },
+
+    "failure_type": {
+      "type": "string",
+      "description": "Set only when verdict=INCONCLUSIVE. Classifies why analysis was impossible (e.g. LOG_DOWNLOAD_FAILURE, LOG_MISSING, LOG_UNREADABLE, LOG_EMPTY). NOT a feature failure."
+    },
+
+    "reason": {
+      "type": "string",
+      "description": "Human-readable reason, required when verdict=INCONCLUSIVE (why the evidence was unavailable)."
+    },
+
+    "claims": {
+      "type": "array",
+      "minItems": 0,
+      "description": "One entry per verification claim. Every claim MUST carry a result and, when result=true, at least one evidence record. No evidence -> no PASS. For an INCONCLUSIVE verdict this array is empty (no analysis was possible).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "result", "evidence"],
+        "properties": {
+          "claim":  { "type": "string", "minLength": 5 },
+          "result": { "type": "boolean" },
+          "mandatory": {
+            "type": "boolean",
+            "description": "true if this claim maps to a mandatory pass criterion. A mandatory claim must have >=1 evidence record for a PASS verdict.",
+            "default": true
+          },
+          "evidence": {
+            "type": "array",
+            "description": "Evidence records backing the claim. Structural schema allows empty; the semantic validator rejects empty evidence for a satisfied mandatory claim / PASS verdict.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["source", "location", "observation"],
+              "properties": {
+                "source":      { "type": "string", "minLength": 1, "description": "Log file name / artifact the evidence came from." },
+                "location":    { "type": "string", "minLength": 1, "description": "timestamp / event / line reference inside the source." },
+                "observation": { "type": "string", "minLength": 3, "description": "What was actually observed at that location." }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "confidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "reason"],
+      "properties": {
+        "level":  { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "reason": { "type": "string", "minLength": 5 }
+      }
+    },
+
+    "evidence_coverage": {
+      "type": "array",
+      "description": "F3 (feature-independent). One entry per test-plan.json.evidence_requirements[] element, keyed by the deterministic POSITIONAL id ER0..ER{n-1} (0-based index into evidence_requirements[]). Links each required-evidence item to the Analyzer's OWN claims[].evidence[] records and records the Analyzer's judgment of collection + sufficiency. The OUTPUT validator checks complete ER coverage, that every reference resolves to a real evidence record, collected/sufficient consistency, and (when a window signal applies) the negative-window rule. metrics.analyzer.evidence_complete is DERIVED from this by populate_analyzer_evidence.py AFTER this validator passes — never hand-set. OPTIONAL in the schema for LEGACY backward-compatibility; REQUIRED for OBLIGATIONS-mode missions (enforced by validate_test_analyzer.py when the plan's evidence_requirements are available and the inventory is OBLIGATIONS). Absent/empty for an INCONCLUSIVE verdict (no analysis possible).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["er_id", "requirement_index", "collected", "sufficient", "evidence_refs"],
+        "properties": {
+          "er_id":            { "type": "string", "pattern": "^ER[0-9]+$", "description": "Positional id ER<requirement_index>." },
+          "requirement_index":{ "type": "integer", "minimum": 0, "description": "0-based index into test-plan evidence_requirements[]; must equal the ER id's number." },
+          "collected":        { "type": "boolean", "description": "The required evidence was COLLECTED and is present/observable in the analyzed artifacts. A trace/log merely existing is NOT 'collected' for a specific observation — must be backed by >=1 real evidence_ref." },
+          "sufficient":       { "type": "boolean", "description": "The collected evidence is SUFFICIENT to EVALUATE this requirement over a valid observation window — independent of whether the feature PASSed or FAILed. Requires collected=true." },
+          "polarity":         { "type": "string", "enum": ["POSITIVE", "NEGATIVE"], "default": "POSITIVE", "description": "POSITIVE = requirement evidenced by the PRESENCE of an observation. NEGATIVE = requirement evidenced by the demonstrated ABSENCE of an event over a valid observation window (sufficient requires window_valid=true)." },
+          "window_valid":     { "type": ["boolean", "null"], "default": null, "description": "For NEGATIVE polarity: true only when the observation window is valid for THIS requirement. null for POSITIVE. A NEGATIVE entry cannot be sufficient=true with window_valid!=true. When an applicable INPUT-gate window signal exists on disk (covers_attach/covers_traffic), the validator cross-checks consistency; where no such signal applies, the adequacy of the window remains the Analyzer's semantic judgment." },
+          "evidence_refs":    { "type": "array", "minItems": 0, "description": "References to the Analyzer's own evidence records substantiating this ER, as {claim_index, evidence_index} indices into claims[].evidence[]. Empty ONLY when collected=false (no fuzzy text matching — explicit indices).",
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": ["claim_index", "evidence_index"],
+                                  "properties": {
+                                    "claim_index":    { "type": "integer", "minimum": 0 },
+                                    "evidence_index": { "type": "integer", "minimum": 0 }
+                                  }
+                                }},
+          "note":             { "type": "string" }
+        }
+      }
+    },
+
+    "log_reference": {
+      "type": "string",
+      "description": "The log file the verdict is based on."
+    },
+
+    "notes": { "type": "string" }
+  }
+}

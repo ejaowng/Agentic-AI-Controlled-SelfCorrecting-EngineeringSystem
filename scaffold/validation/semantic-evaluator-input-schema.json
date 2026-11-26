@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semantic-evaluator-input-schema",
+  "title": "Semantic Evaluator Input (V5.0)",
+  "description": "Strict structural contract for the Semantic Evaluator's input. The evaluator runs AFTER the deterministic Test Verifier, so it receives the Analyzer output, the Verifier output, the original test plan (for objective alignment against the ORIGINAL objective, not merely the mutated active plan), and pointers to the current-run evidence. It does NOT re-parse the raw trace; the Analyzer owns log parsing. Historical golden references / episodic memory (if any) are advisory only. validate_semantic_evaluator.py confirms every referenced artifact exists on disk, belongs to the current iteration, and that the Analyzer verdict is present to evaluate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["iteration", "analyzer_output", "verifier_output", "original_test_plan"],
+  "properties": {
+    "iteration": { "type": "integer", "minimum": 1 },
+    "analyzer_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {
+        "path":      { "type": "string", "minLength": 1, "description": "Path to results/test-analyzer-output.json (the reasoning + claims + evidence to evaluate)." },
+        "iteration": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "verifier_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {
+        "path":      { "type": "string", "minLength": 1, "description": "Path to results/test-verifier-output.json (RELIABLE/UNRELIABLE/INCONCLUSIVE context)." },
+        "iteration": { "type": ["integer", "null"], "minimum": 1 }
+      }
+    },
+    "original_test_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "Path to original_test_plan.json (the immutable ORIGINAL objective + pass criteria for objective_alignment)." }
+      }
+    },
+    "log": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "OPTIONAL. The log the Analyzer cited (existence context only; the evaluator does not re-parse it).",
+      "properties": { "path": { "type": "string", "minLength": 1 } }
+    },
+    "golden_references": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "OPTIONAL. Advisory historical similarity from the golden dataset. Never authoritative.",
+      "properties": {
+        "path":      { "type": ["string", "null"] },
+        "available": { "type": "boolean" }
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "OPTIONAL. Orchestrator-owned initial engineering thresholds passed for context only; the Gate (not the evaluator) applies them for routing.",
+      "properties": {
+        "semantic_pass_threshold":   { "type": "integer", "minimum": 0, "maximum": 100 },
+        "semantic_review_threshold": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    }
+  }
+}

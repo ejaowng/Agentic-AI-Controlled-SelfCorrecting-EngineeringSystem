@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-report-generator-output-schema",
+  "title": "Test Report Generator Output",
+  "description": "Strict structural contract for the Test Report Generator's structured output. The report itself is report.pptx, but the generator MUST also emit this object so the report can be validated and cross-checked against the analyzer verdict. Semantic rules (Report PASS -> Analyzer PASS?; Report evidence == Analyzer evidence?) are enforced by validate_test_report_generator.py so the generator cannot invent a successful result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "iteration",
+    "report_file",
+    "report",
+    "evidence",
+    "source_references"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["PASS"],
+      "description": "The report generator only runs on a passing test and returns PASS per the workflow."
+    },
+    "iteration": {
+      "type": "integer",
+      "minimum": 1
+    },
+
+    "report_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The generated report.pptx artifact; path is validated to exist on disk.",
+      "required": ["path", "generated"],
+      "properties": {
+        "path":      { "type": "string", "minLength": 1 },
+        "generated": { "const": true }
+      }
+    },
+
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The mandatory report sections. Every field must be present and non-trivial.",
+      "required": [
+        "test_case_id",
+        "test_objective",
+        "environment",
+        "configuration",
+        "procedure",
+        "expected_result",
+        "actual_result",
+        "verdict",
+        "evidence_summary",
+        "conclusion"
+      ],
+      "properties": {
+        "test_case_id":     { "type": "string", "minLength": 3 },
+        "test_objective":   { "type": "string", "minLength": 10 },
+        "environment":      { "type": "string", "minLength": 5 },
+        "configuration":    { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 3 } },
+        "procedure":        { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 3 } },
+        "expected_result":  { "type": "string", "minLength": 5 },
+        "actual_result":    { "type": "string", "minLength": 5 },
+        "verdict":          { "type": "string", "enum": ["PASS", "FAIL"] },
+        "evidence_summary": { "type": "string", "minLength": 5 },
+        "conclusion":       { "type": "string", "minLength": 5 }
+      }
+    },
+
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Evidence records cited by the report. These MUST be a subset of the analyzer's evidence (same source + location) so the report cannot fabricate evidence.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "location", "observation"],
+        "properties": {
+          "source":      { "type": "string", "minLength": 1 },
+          "location":    { "type": "string", "minLength": 1 },
+          "observation": { "type": "string", "minLength": 3 }
+        }
+      }
+    },
+
+    "source_references": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "kind"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string", "enum": ["template", "test_plan", "analyzer_output", "test_execution"] }
+        }
+      }
+    },
+
+    "notes": { "type": "string" }
+  }
+}

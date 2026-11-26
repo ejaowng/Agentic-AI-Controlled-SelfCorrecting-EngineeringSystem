@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "command-contract-schema",
+  "title": "Command Contract (Test Coder per-command output)",
+  "description": "Structural contract for the SINGLE command the adaptive Test Coder emits each turn of the Command Execution Sub-Loop. The Coder does NOT emit a script_content blob; it emits one small command contract at a time so validation happens at the same granularity the Coder actually operates. This is the input consumed by the Command Schema Validator (blocking, well-formedness), the Command Security Validator (blocking, safety/authorization), and the Command Integrity Auditor (passive, plan alignment). The contract carries execution_intent, target_milestone, expected_observation, and affected_mos so the Security Validator and Integrity Auditor have structured inputs and never have to reinterpret the whole plan per command.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "command",
+    "execution_intent",
+    "target_milestone",
+    "expected_observation",
+    "affected_mos"
+  ],
+  "properties": {
+    "command": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The exact single command to execute (e.g. a moshell get/set line). Exactly ONE command — never a chained or multi-step script."
+    },
+    "execution_intent": {
+      "type": "string",
+      "enum": ["verify_state", "modify_state", "collect_evidence", "setup", "teardown", "observe"],
+      "description": "The Coder's declared purpose for this command. The Integrity Auditor checks that the command matches this intent (e.g. intent=verify_state but a set => MISMATCH)."
+    },
+    "target_milestone": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The milestone id from milestone_state.json this command is meant to advance/serve (e.g. 'M3')."
+    },
+    "expected_observation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the Coder expects to observe if the command behaves as intended. Enables the Integrity Auditor's POST-EXECUTION traceability check (expected vs actual)."
+    },
+    "affected_mos": {
+      "type": "array",
+      "minItems": 0,
+      "description": "The MO(s) this command reads or modifies. The Security Validator checks each against allowed_mos.json (MO-scope). A pure read of a broad regex may list the resolved MO(s) it targets.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[A-Za-z][A-Za-z0-9]*(=[^,\\s][^,]*)?(,[A-Za-z][A-Za-z0-9]*(=[^,\\s][^,]*)?)*$"
+      }
+    },
+    "reason": {
+      "type": "string",
+      "description": "Optional short human-readable rationale for why this command comes next in the adaptive sequence."
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Optional 1-based position of this command within the current iteration's sub-loop."
+    }
+  }
+}

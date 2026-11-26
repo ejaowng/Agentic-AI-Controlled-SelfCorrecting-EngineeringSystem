@@ -1,0 +1,10 @@
+
+cd ~/workspace/test-automation-team
+./switch-mission.sh "NR Preemptive Mobility Management - 3 - Test1"
+kiro-cli chat --agent workflow-orchestrator
+
+
+
+cd ~/workspace/test-automation-team
+./switch-mission.sh "Inter-Platform Carrier Aggregation - Test1"
+kiro-cli chat --agent workflow-orchestrator

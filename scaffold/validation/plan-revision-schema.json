@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plan-revision-schema",
+  "title": "Plan Integrity Result / Plan Revision Record",
+  "description": "Strict structural contract for (a) the deterministic Plan Integrity Validator's output (§C5) and (b) each append-only line of results/plan_revision_history.jsonl. After an APPROVED deviation is committed to a new active_plan.json revision, the Plan Integrity Validator confirms the mutated plan is still the SAME experiment: original objective, required steps, required evidence, pass/fail criteria and dependencies preserved, and no forbidden parameter or security constraint removed. status=PASS iff checks contains no violation; on REJECT the orchestrator discards the revision. Semantic rules are enforced by validate_plan_integrity.py in addition to this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "iteration", "plan_id", "revision", "parent_revision", "checks"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["PASS", "REJECT"],
+      "description": "PASS = revision preserved integrity; execute the approved deviation through §C1->§C2->§C3->Executor. REJECT = discard the revision, revert to prior active_plan.json, route to RCA/Planner."
+    },
+    "iteration": { "type": "integer", "minimum": 1 },
+    "plan_id": { "type": "string", "minLength": 3 },
+    "revision": { "type": "integer", "minimum": 1, "description": "Revision being validated." },
+    "parent_revision": { "type": ["integer", "null"], "minimum": 1 },
+    "deviation_id": { "type": ["string", "null"], "description": "The deviation that produced this revision (null for a baseline/re-baseline revision)." },
+    "created_at": { "type": ["string", "null"] },
+
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Integrity checks comparing the mutated active_plan.json against the immutable original_test_plan.json. Each is PASS with an empty violations list, or FAIL listing what changed.",
+      "required": ["objective_preserved", "required_steps_present", "required_evidence_present", "pass_fail_criteria_unchanged", "dependencies_valid", "no_forbidden_change"],
+      "properties": {
+        "objective_preserved": { "$ref": "#/$defs/check" },
+        "required_steps_present": { "$ref": "#/$defs/check" },
+        "required_evidence_present": { "$ref": "#/$defs/check" },
+        "pass_fail_criteria_unchanged": { "$ref": "#/$defs/check" },
+        "dependencies_valid": { "$ref": "#/$defs/check" },
+        "no_forbidden_change": { "$ref": "#/$defs/check" }
+      }
+    },
+
+    "notes": { "type": "string" }
+  },
+
+  "$defs": {
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "violations"],
+      "properties": {
+        "status": { "type": "string", "enum": ["PASS", "FAIL"] },
+        "violations": { "type": "array", "items": { "type": "string", "minLength": 3 } }
+      }
+    }
+  }
+}

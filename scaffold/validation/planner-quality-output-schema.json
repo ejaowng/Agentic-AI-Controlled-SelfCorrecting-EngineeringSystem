@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "planner-quality-output-schema",
+  "title": "Planner Quality Pipeline Output",
+  "description": "Structural contract for the aggregated Planner Quality Enhancement artifact (§1.5). Bundles the shared planning context, candidate records, per-candidate semantic-check results, the scoring/selection decision, the critic outcome, the single refinement summary, and the final-quality decision. validate_planner_quality.py enforces the deterministic semantic rules (cell-role, milestone order, MO check-and-create coverage, executability of every get/set/traffic/log step, score-cannot-override-blocking, one refinement pass) on top of this schema. The authoritative validated plan remains results/test-plan.json gated by validate_test_planner.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "planning_context",
+    "candidates",
+    "semantic_checks",
+    "selection",
+    "final_quality"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["PASS", "STOP"],
+      "description": "PASS = an eligible refined plan is ready for the §1.9 output gate. STOP = blocking guardrail failure / no eligible candidate / fallback failed; no executable baseline may be created."
+    },
+
+    "planning_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["planning_context_id", "input_validation", "source_precedence", "sampling_policy"],
+      "properties": {
+        "planning_context_id": { "type": "string", "minLength": 3 },
+        "input_validation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "validator"],
+          "properties": {
+            "status": { "type": "string", "enum": ["INPUT_VALID"] },
+            "validator": { "type": "string", "minLength": 3 }
+          }
+        },
+        "source_snapshot": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "sha256": { "type": "string", "minLength": 8 }
+            }
+          }
+        },
+        "source_precedence": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 2 },
+          "description": "Authoritative ordering; the LLM may not reorder it."
+        },
+        "sampling_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["candidate_count", "temperature", "max_invocation_retries"],
+          "properties": {
+            "candidate_count": { "type": "integer", "minimum": 1 },
+            "temperature": { "type": "number", "minimum": 0, "maximum": 2 },
+            "max_invocation_retries": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+
+    "candidates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["candidate_id", "generation", "schema_valid"],
+        "properties": {
+          "candidate_id": { "type": "string", "minLength": 3 },
+          "generation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["attempt", "temperature", "seed", "status"],
+            "properties": {
+              "attempt": { "type": "integer", "minimum": 1 },
+              "temperature": { "type": "number", "minimum": 0, "maximum": 2 },
+              "seed": { "type": "string", "minLength": 1 },
+              "status": { "type": "string", "enum": ["SUCCESS", "INVOCATION_FAILURE", "MALFORMED"] }
+            }
+          },
+          "schema_valid": { "type": "boolean" },
+          "plan_path": { "type": "string", "description": "Path to the candidate plan JSON if persisted." }
+        }
+      }
+    },
+
+    "semantic_checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/candidate_semantic_result" }
+    },
+
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selected_candidate_id", "scores", "tie_break_reason"],
+      "properties": {
+        "selected_candidate_id": {
+          "type": ["string", "null"],
+          "description": "null only when no candidate is eligible (then fallback must be recorded and status handled accordingly)."
+        },
+        "scores": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["candidate_id", "eligible", "s_milestones", "s_roles", "s_mo", "total"],
+            "properties": {
+              "candidate_id": { "type": "string" },
+              "eligible": { "type": "boolean" },
+              "s_milestones": { "type": "integer", "minimum": 0, "maximum": 10 },
+              "s_roles": { "type": "integer", "enum": [0, 2] },
+              "s_mo": { "type": "integer", "enum": [0, 1] },
+              "total": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "tie_break_reason": { "type": "string" }
+      }
+    },
+
+    "critic": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Optional Critic output block (see critic-output-schema.json). Present when P4 ran."
+    },
+
+    "refinement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "performed": { "type": "boolean" },
+        "pass_number": { "type": "integer", "minimum": 0, "maximum": 1 },
+        "changed_fields": { "type": "array", "items": { "type": "string" } },
+        "unresolved_critiques": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "final_quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["final_guardrail_status", "blocking_failures", "warnings", "fallback_used"],
+      "properties": {
+        "final_guardrail_status": { "type": "string", "enum": ["PASS", "FAIL"] },
+        "blocking_failures": { "type": "integer", "minimum": 0 },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "fallback_used": { "type": "boolean" }
+      }
+    }
+  },
+
+  "$defs": {
+    "candidate_semantic_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_id", "checker", "status", "checks", "blocking_failures"],
+      "properties": {
+        "candidate_id": { "type": "string" },
+        "checker": { "type": "string", "const": "semantic_check_planner" },
+        "status": { "type": "string", "enum": ["ACCEPTED", "REJECTED", "NOT_EVALUATED"] },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["check_id", "category", "status", "severity", "message"],
+            "properties": {
+              "check_id": { "type": "string" },
+              "category": {
+                "type": "string",
+                "enum": ["CELL_ROLE", "MILESTONE_COVERAGE", "MO_DEPENDENCY", "SOURCE_CONSISTENCY", "EXECUTABILITY", "EVIDENCE_PLANNING", "CLARITY"]
+              },
+              "status": { "type": "string", "enum": ["PASS", "FAIL", "NOT_EVALUATED"] },
+              "severity": { "type": "string", "enum": ["ERROR", "WARNING"] },
+              "message": { "type": "string", "minLength": 3 }
+            }
+          }
+        },
+        "failed_check_ids": { "type": "array", "items": { "type": "string" } },
+        "blocking_failures": { "type": "integer", "minimum": 0 },
+        "warnings": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

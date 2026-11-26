@@ -1,0 +1,21 @@
+{
+  "iteration": 1,
+  "operation": "LOG_DOWNLOAD",
+  "status": "FAILED",
+  "success": false,
+  "exit_code": 1,
+  "stdout": "LOG_DOWNLOAD_SUCCESS=False",
+  "stderr": "Remote file not found",
+  "error_type": "REMOTE_FILE_NOT_FOUND",
+  "error_message": "LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log does not exist on the node",
+  "remote_file": "LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+  "local_file": "results/LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+  "connection_succeeded": true,
+  "remote_file_exists": false,
+  "download_completed": false,
+  "decompression_succeeded": false,
+  "local_file_exists": false,
+  "local_file_non_empty": false,
+  "started_at": "2026-09-13T19:27:01-05:00",
+  "completed_at": "2026-09-13T19:27:03-05:00"
+}

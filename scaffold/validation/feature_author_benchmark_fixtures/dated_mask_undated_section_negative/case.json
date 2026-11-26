@@ -1,0 +1,9 @@
+{
+  "name": "dated_mask_undated_section_negative",
+  "kind": "negative",
+  "severity": "critical",
+  "expected_verdict": "REJECT",
+  "expected_tags": ["[analysis-log]"],
+  "held_out": false,
+  "notes": "The mission log mask (CRGNB_Log.txt) writes a timestamped trace via $(date +%Y%m%d_%H%M%S), but the '## Analysis Log File' section renders the UNDATED skeleton LOG_TRACE_01_<nodename>_RAC_TEST12_10.log (no date/time placeholder). The [analysis-log] gate must REJECT so a regenerated feature.md cannot silently drop the date/time segment. Reproduces the cli_output_3_LogAnalysis_3_Run regression."
+}

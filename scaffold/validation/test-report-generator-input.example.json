@@ -1,0 +1,39 @@
+{
+  "iteration": 1,
+  "analyzer_output": {
+    "path": "validation/test-analyzer-output.example.json",
+    "exists": true,
+    "readable": true,
+    "verdict": "PASS",
+    "status": "PASS"
+  },
+  "pass_criteria": [
+    {
+      "criterion": "Barred cell is NOT configured as an SCell during active DL traffic",
+      "satisfied": true,
+      "analyzer_claim": "Barred target cell 1517115_3001_0001_11 was not configured as SCell for the UE"
+    },
+    {
+      "criterion": "All user-plane traffic remains on PCell with no traffic on the SCell",
+      "satisfied": true,
+      "analyzer_claim": "All DL traffic remained on PCell 1517115_3001_0001_10 with no traffic on the barred SCell"
+    }
+  ],
+  "template": {
+    "path": "../../knowledge/template.pptx",
+    "exists": true,
+    "readable": true,
+    "non_empty": true
+  },
+  "test_plan": {
+    "path": "validation/test-planner-output.example.json",
+    "exists": true,
+    "readable": true,
+    "non_empty": true
+  },
+  "test_execution": {
+    "path": "validation/test-coder-output.example.json",
+    "exists": true,
+    "readable": true
+  }
+}

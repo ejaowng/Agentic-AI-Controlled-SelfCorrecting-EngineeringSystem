@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feature-section-schema",
+  "title": "feature.md Section Contract",
+  "description": "Single source of truth for the SECTION VOCABULARY of feature.md. Both the Feature Author gate (validate_feature_author.py) and the downstream input generators (generate_test_planner_input.py / generate_test_analyzer_input.py) rely on these exact level-2 (##) heading names. This file is FEATURE-INDEPENDENT: it names the shape of feature.md, never the content of any one feature. Changing a heading name here is a contract change that affects every consumer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["required_sections", "match_rule"],
+  "properties": {
+    "match_rule": {
+      "type": "string",
+      "const": "case_insensitive_substring",
+      "description": "A feature.md level-2 heading SATISFIES a required section when the required 'match' token is a case-insensitive substring of the heading. This mirrors _section() in the generators, so the author and the consumers agree on what 'present' means."
+    },
+    "required_sections": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Every entry MUST have a matching, non-empty level-2 section in feature.md or the OUTPUT gate rejects the file.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "match", "purpose", "min_chars"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Stable identifier used by the gate and manifest (never shown to users).",
+            "pattern": "^[a-z_]+$"
+          },
+          "match": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Heading tokens; the first is canonical. A heading matches if ANY token is a case-insensitive substring of it.",
+            "items": { "type": "string", "minLength": 2 }
+          },
+          "purpose": { "type": "string", "minLength": 10 },
+          "min_chars": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minimum non-whitespace characters the section body must contain to count as defined (not a placeholder)."
+          },
+          "grounding_required": {
+            "type": "boolean",
+            "default": true,
+            "description": "When true, every factual claim in this section must be backed by a verbatim quote from the feature doc (grounding check). Set false only for sections that restate repo-level convention (e.g. the generic logging sequence)."
+          },
+          "conditional": {
+            "type": "boolean",
+            "default": false,
+            "description": "When true, this section is NOT unconditionally required. It is required only when a dedicated conditional gate decides it applies to this mission (e.g. the throughput '## Measurement Knowledge' section is required only when an in-scope requirement expresses a throughput/PM-counter measurement intent). The unconditional structural loop SKIPS conditional sections; their presence/absence is owned by the matching gate. Absent/false => the section is unconditionally required (the original behaviour)."
+          }
+        }
+      }
+    }
+  }
+}

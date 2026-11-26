@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "semantic-evaluator-output-schema",
+  "title": "Semantic Evaluator Output (V5.0)",
+  "description": "Strict structural contract for the Semantic Evaluator's independent semantic-quality assessment. The Semantic Evaluator is a SECOND, independent semantic evidence check that sits AFTER the deterministic Test Verifier and BEFORE the Confidence/Evidence/Semantic Gate. It answers a different question from the Verifier: 'even if the Analyzer output is structurally valid and passes deterministic checks, does the reasoning actually connect the observed evidence to the conclusion?'. HARD INVARIANTS (enforced by validate_semantic_evaluator.py in addition to this schema): (1) the evaluator can REDUCE trust in an Analyzer PASS but MUST NEVER independently create a PASS or convert a supported FAIL into PASS -- analyzer_verdict is copied through unchanged and semantic_verdict/consistency_score never overrides it; (2) No evidence -> no supported claim -> no semantic PASS: a semantic PASS requires evidence_grounding above the rubric floor and no unsupported mandatory claim; (3) the original Analyzer confidence (raw_confidence) is IMMUTABLE -- semantic_adjusted_confidence is a SEPARATE derived metric (raw_confidence * consistency_score / 100), never a rewrite; (4) every semantic score is traceable to claim-level evidence, the eight rubric dimensions, and the evaluator/rubric/prompt/model versions. Historical golden references and episodic memory are advisory only and never override current evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "analyzer_verdict",
+    "verification_status",
+    "iteration",
+    "consistency_score",
+    "semantic_verdict",
+    "hallucination_risk",
+    "dimensions",
+    "logical_chain",
+    "unsupported_claims",
+    "missing_evidence",
+    "contradicting_evidence",
+    "raw_confidence",
+    "semantic_adjusted_confidence",
+    "evaluator_version"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["PASS", "CONTINUE", "UNAVAILABLE"],
+      "description": "Workflow routing contribution. PASS = semantic evaluation supports accepting the (already RELIABLE) Analyzer PASS (consistency_score >= SEMANTIC_PASS_THRESHOLD, no unsupported mandatory claim). CONTINUE = semantic review/reject (score below threshold, unsupported claim, or contradiction) -> routes to CONTINUE/RCA per the gate. UNAVAILABLE = evaluator failure (LLM/timeout/malformed/schema/model unavailable) -> deterministic fallback (never invent a score). The Gate, not this field, owns final routing."
+    },
+    "analyzer_verdict": {
+      "type": "string",
+      "enum": ["PASS", "FAIL", "INCONCLUSIVE"],
+      "description": "The Analyzer's conclusion, copied through UNCHANGED. The Semantic Evaluator MUST NOT override, flip, or invent a new verdict. It may only reduce trust in a PASS."
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": ["RELIABLE", "UNRELIABLE", "INCONCLUSIVE"],
+      "description": "The Test Verifier's reliability decision, copied through unchanged for context. Semantic evaluation runs regardless but only a RELIABLE PASS can be accepted downstream."
+    },
+    "iteration": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Iteration this evaluation belongs to; must match the analyzer/verifier iteration."
+    },
+
+    "consistency_score": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Summary 0-100 = sum of the eight dimension scores. A SUMMARY of the claim-level/dimension audit trail, not a free-standing LLM number. null only when status=UNAVAILABLE (evaluator failure; recorded as a missing metric, never defaulted to a favourable value)."
+    },
+
+    "semantic_verdict": {
+      "type": "string",
+      "enum": ["CONSISTENT", "INCONSISTENT", "INSUFFICIENT", "NOT_EVALUATED"],
+      "description": "CONSISTENT = reasoning forms a supported chain from evidence to conclusion; INCONSISTENT = an unsupported/contradicted link; INSUFFICIENT = missing evidence prevents a supported chain; NOT_EVALUATED = evaluator unavailable. This is a semantic-QUALITY verdict, NOT a feature verdict, and never replaces analyzer_verdict."
+    },
+
+    "hallucination_risk": {
+      "type": "string",
+      "enum": ["LOW", "MEDIUM", "HIGH", "UNKNOWN"],
+      "description": "Risk that the Analyzer asserted claims not grounded in cited evidence. HIGH when unsupported_claims is non-empty or evidence_grounding is below the rubric floor. UNKNOWN only when status=UNAVAILABLE."
+    },
+
+    "dimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The eight explicit rubric dimensions (semantic-evaluation-rubric.json). Each is a bounded integer; the sum equals consistency_score. Making the score explainable per-dimension is the point — 'why 63?' is answerable.",
+      "required": [
+        "evidence_grounding",
+        "causal_consistency",
+        "objective_alignment",
+        "expected_actual_consistency",
+        "temporal_consistency",
+        "configuration_consistency",
+        "alternative_explanation",
+        "unsupported_claim_penalty"
+      ],
+      "properties": {
+        "evidence_grounding":          { "type": "integer", "minimum": 0, "maximum": 20, "description": "Does every asserted claim cite evidence that actually exists? (0-20)" },
+        "causal_consistency":          { "type": "integer", "minimum": 0, "maximum": 20, "description": "Do observation -> interpretation -> conclusion transitions hold? (0-20)" },
+        "objective_alignment":         { "type": "integer", "minimum": 0, "maximum": 15, "description": "Does the conclusion answer the ORIGINAL test objective? (0-15)" },
+        "expected_actual_consistency": { "type": "integer", "minimum": 0, "maximum": 15, "description": "Does actual observed behaviour match the expected/pass criterion? (0-15)" },
+        "temporal_consistency":        { "type": "integer", "minimum": 0, "maximum": 10, "description": "Are cited events within the correct time window (e.g. traffic window)? (0-10)" },
+        "configuration_consistency":   { "type": "integer", "minimum": 0, "maximum": 10, "description": "Is configuration state distinguished from runtime behaviour, not conflated? (0-10)" },
+        "alternative_explanation":     { "type": "integer", "minimum": 0, "maximum": 5,  "description": "Were plausible alternative explanations considered/excluded? (0-5)" },
+        "unsupported_claim_penalty":   { "type": "integer", "minimum": 0, "maximum": 5,  "description": "Points RETAINED (5 = no unsupported claims; 0 = many). Lower means more unsupported claims. (0-5)" }
+      }
+    },
+
+    "logical_chain": {
+      "type": "array",
+      "minItems": 0,
+      "description": "The Analyzer's reasoning decomposed into individual claims, each with the evidence it depends on and a per-claim support label. This is the AUDIT TRAIL behind consistency_score. Empty only when status=UNAVAILABLE or analyzer_verdict=INCONCLUSIVE (no reasoning to evaluate).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim_id", "claim", "evidence_refs", "support"],
+        "properties": {
+          "claim_id":     { "type": "string", "minLength": 1, "description": "Stable id, e.g. C1." },
+          "claim":        { "type": "string", "minLength": 5, "description": "The claim text (from or derived from the Analyzer output)." },
+          "mandatory":    { "type": "boolean", "default": true, "description": "true if this claim maps to a mandatory pass criterion. An unsupported MANDATORY claim blocks a semantic PASS." },
+          "evidence_refs": {
+            "type": "array",
+            "description": "References to evidence the claim depends on (e.g. 'log:2026-..RRCReconfiguration', 'feature_doc:P4', 'coder:step2.2'). Empty is only valid for a NOT_SUPPORTED/NOT_PROVEN claim.",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "support": {
+            "type": "string",
+            "enum": ["SUPPORTED", "NOT_SUPPORTED", "NOT_PROVEN", "CONTRADICTED"],
+            "description": "SUPPORTED = cited evidence exists and demonstrates the claim; NOT_SUPPORTED = no evidence; NOT_PROVEN = evidence cited but does not establish the claim; CONTRADICTED = evidence points the other way."
+          }
+        }
+      }
+    },
+
+    "unsupported_claims": {
+      "type": "array",
+      "description": "Claims asserted by the Analyzer that the evaluator could not ground in cited evidence. A non-empty list forces hallucination_risk!=LOW and (for a mandatory claim) blocks a semantic PASS.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim_id", "reason"],
+        "properties": {
+          "claim_id": { "type": "string", "minLength": 1 },
+          "mandatory": { "type": "boolean", "default": true },
+          "reason":   { "type": "string", "minLength": 10, "description": "Why the claim is unsupported (e.g. 'no evidence_ref cites the traffic PM counters')." }
+        }
+      }
+    },
+
+    "missing_evidence": {
+      "type": "array",
+      "description": "Required evidence categories the reasoning needs but that were not present (e.g. 'traffic', 'rrc', 'scell_configuration'). No evidence -> no semantic PASS.",
+      "items": { "type": "string", "minLength": 1 }
+    },
+
+    "contradicting_evidence": {
+      "type": "array",
+      "description": "Evidence that contradicts the Analyzer conclusion, if any. A non-empty list drives semantic_verdict=INCONSISTENT.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reference", "detail"],
+        "properties": {
+          "reference": { "type": "string", "minLength": 1 },
+          "detail":    { "type": "string", "minLength": 10 }
+        }
+      }
+    },
+
+    "golden_references": {
+      "type": "array",
+      "description": "ADVISORY historical golden-dataset cases similar to this evaluation. Historical similarity is NOT evidence of correctness -- it may inform, never override current evidence. Excluded from the score computation.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "similarity", "applicability"],
+        "properties": {
+          "id":            { "type": "string", "minLength": 1 },
+          "similarity":    { "type": "number", "minimum": 0, "maximum": 1, "description": "Textual/structural closeness only." },
+          "applicability": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW", "NOT_APPLICABLE"] }
+        }
+      }
+    },
+
+    "raw_confidence": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "The Analyzer's ORIGINAL confidence_score (0-1), copied through UNCHANGED and IMMUTABLE. The evaluator never rewrites it. null only if the analyzer confidence was itself missing."
+    },
+
+    "semantic_adjusted_confidence": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "DERIVED operational adjustment = raw_confidence * consistency_score / 100, stored SEPARATELY from raw_confidence. This is an operational 'semantic-adjusted' confidence, NOT empirically calibrated confidence (calibration is measured offline by the Correlation Auditor). null when status=UNAVAILABLE or raw_confidence is null."
+    },
+
+    "reasoning_summary": {
+      "type": "string",
+      "description": "Short human-readable summary of the semantic judgement. The audit trail is logical_chain + dimensions, not this prose."
+    },
+
+    "failure_type": {
+      "type": ["string", "null"],
+      "description": "Set only when status=UNAVAILABLE. Classifies the evaluator failure (e.g. LLM_UNAVAILABLE, TIMEOUT, MALFORMED_RESPONSE, TOKEN_LIMIT, API_ERROR, SCHEMA_FAILURE, MODEL_UNAVAILABLE). Never a feature failure."
+    },
+
+    "evaluator_version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evaluator_version", "rubric_version", "prompt_version", "model"],
+      "description": "Versioning so a stored consistency_score can be traced to the exact evaluator/rubric/prompt/model that produced it (essential for meaningful ML tracking and offline evaluation).",
+      "properties": {
+        "evaluator_version":    { "type": "string", "minLength": 1 },
+        "rubric_version":       { "type": "string", "minLength": 1 },
+        "prompt_version":       { "type": "string", "minLength": 1 },
+        "model":                { "type": "string", "minLength": 1 },
+        "golden_dataset_version": { "type": ["string", "null"] }
+      }
+    },
+
+    "evaluated_at": { "type": ["string", "null"] },
+    "notes": { "type": "string" }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "match_rule": "case_insensitive_substring",
+  "required_sections": [
+    {
+      "key": "feature",
+      "match": ["feature"],
+      "purpose": "Names the feature under test and points to the feature doc.",
+      "min_chars": 10,
+      "grounding_required": true
+    },
+    {
+      "key": "test_case",
+      "match": ["test case"],
+      "purpose": "The test-case id and title.",
+      "min_chars": 10,
+      "grounding_required": true
+    },
+    {
+      "key": "goal",
+      "match": ["goal", "objective"],
+      "purpose": "What this test verifies, in one or two sentences.",
+      "min_chars": 20,
+      "grounding_required": true
+    },
+    {
+      "key": "scope",
+      "match": ["feature focus", "scope"],
+      "purpose": "The in-scope behavior/functionality the test exercises.",
+      "min_chars": 20,
+      "grounding_required": true
+    },
+    {
+      "key": "method",
+      "match": ["testing method", "method"],
+      "purpose": "The ordered procedure that produces the condition under test.",
+      "min_chars": 30,
+      "grounding_required": true
+    },
+    {
+      "key": "logging",
+      "match": ["logging sequence"],
+      "purpose": "The mandatory log start/stop ordering around attach and traffic.",
+      "min_chars": 20,
+      "grounding_required": false
+    },
+    {
+      "key": "traffic",
+      "match": ["traffic pattern"],
+      "purpose": "The traffic type/direction and where its parameters come from.",
+      "min_chars": 20,
+      "grounding_required": true
+    },
+    {
+      "key": "key_mos",
+      "match": ["key mos"],
+      "purpose": "The MOs/attributes the test depends on, each needing check-and-create.",
+      "min_chars": 20,
+      "grounding_required": true
+    },
+    {
+      "key": "measurement_knowledge",
+      "match": ["measurement knowledge"],
+      "purpose": "Reusable, feature-independent throughput-measurement knowledge (counter semantics and selection principles) rendered from the approved throughput-knowledge catalog. CONDITIONAL: required only when an in-scope requirement expresses a throughput/PM-counter measurement intent; otherwise absent and not enforced.",
+      "min_chars": 20,
+      "grounding_required": false,
+      "conditional": true
+    },
+    {
+      "key": "verification",
+      "match": ["verification criteria", "pass / fail", "pass/fail"],
+      "purpose": "Explicit PASS and FAIL criteria, each naming an evidence source.",
+      "min_chars": 30,
+      "grounding_required": true
+    },
+    {
+      "key": "report",
+      "match": ["report"],
+      "purpose": "The report title and the key evidence to include.",
+      "min_chars": 10,
+      "grounding_required": true
+    },
+    {
+      "key": "analysis_log_file",
+      "match": ["analysis log file"],
+      "purpose": "The trace log filename the analyzer downloads and reads.",
+      "min_chars": 10,
+      "grounding_required": false
+    }
+  ]
+}

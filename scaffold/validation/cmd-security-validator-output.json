@@ -1,0 +1,13 @@
+{
+  "status": "APPROVED",
+  "iteration": 1,
+  "sequence": 28,
+  "checks": {
+    "dangerous_command": "PASS",
+    "credential_leak": "PASS",
+    "mo_scope": "PASS",
+    "parameter_scope": "PASS"
+  },
+  "violations": [],
+  "notes": "seq 28: verify_state on ['GNBDUFunction=15171153001_5GDU_PLDL15,NRCellDU=1517115_3001_0001_11']"
+}

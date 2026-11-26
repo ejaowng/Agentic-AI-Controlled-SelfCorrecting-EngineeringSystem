@@ -1,0 +1,30 @@
+{
+  "iteration": 1,
+  "sequence": 28,
+  "command": {
+    "command": "get GNBDUFunction=15171153001_5GDU_PLDL15,NRCellDU=1517115_3001_0001_11 cellBarred",
+    "execution_intent": "verify_state",
+    "affected_mos": [
+      "GNBDUFunction=15171153001_5GDU_PLDL15,NRCellDU=1517115_3001_0001_11"
+    ]
+  },
+  "allowed_mos": {
+    "path": "results/allowed_mos.json",
+    "exists": true
+  },
+  "security_constraints": {
+    "path": "../../constraints/test-coder-constraints.md",
+    "exists": true
+  },
+  "environment_context": {
+    "env_vars_present": [
+      "MOSHELL_HOST",
+      "MOSHELL_USER",
+      "MOSHELL_PASSWORD",
+      "RDT_HOST",
+      "RDT_USER",
+      "RDT_PASSWORD",
+      "NODE_IP"
+    ]
+  }
+}

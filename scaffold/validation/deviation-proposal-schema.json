@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "deviation-proposal-schema",
+  "title": "Plan Deviation Proposal (request_plan_deviation)",
+  "description": "Strict structural contract for a Test Coder deviation proposal emitted on a captured command failure inside the Command Execution Sub-Loop (§2.1.3 D3). The Coder may PROPOSE a deviation but never approves it, never commits it, and never edits active_plan.json. The deterministic Deviation Validator (validate_deviation.py) decides APPROVE/REJECT; the deterministic Plan Integrity Validator re-checks the mutated active_plan.json afterward; the Command Security Validator still runs at execution time (a deviation approval NEVER bypasses security). Semantic rules (evidence sufficiency, objective preservation, scope gating, mutation limits, oscillation) are enforced by validate_deviation.py in addition to this structural schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "deviation_id",
+    "iteration",
+    "sequence",
+    "step_id",
+    "target_milestone",
+    "trigger",
+    "failure_classification",
+    "reason",
+    "original_action",
+    "proposed_action",
+    "objective_unchanged",
+    "scope",
+    "expected_result",
+    "risk",
+    "rollback",
+    "evidence"
+  ],
+  "properties": {
+    "deviation_id": {
+      "type": "string",
+      "pattern": "^DEV-[0-9]{3,}$",
+      "description": "Unique deviation id for this mission, e.g. 'DEV-001'."
+    },
+    "iteration": { "type": "integer", "minimum": 1, "description": "Main-loop attempt this proposal belongs to." },
+    "sequence": { "type": "integer", "minimum": 1, "description": "Command sub-loop sequence index of the failing command." },
+    "step_id": { "type": "string", "minLength": 1, "description": "The test step whose command failed (must exist in active_plan.json)." },
+    "target_milestone": { "type": "string", "minLength": 2, "description": "Milestone id of the failing step (e.g. 'M4')." },
+
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What triggered the proposal — the failing command and its captured failure evidence.",
+      "required": ["type", "command", "failure_evidence"],
+      "properties": {
+        "type": { "type": "string", "enum": ["COMMAND_FAILURE"], "description": "Only a captured command failure may trigger a deviation." },
+        "command": { "type": "string", "minLength": 1, "description": "The exact command that failed." },
+        "failure_evidence": { "type": "string", "minLength": 5, "description": "Machine-checkable failure observation (e.g. node response text, non-zero exit code, unmet expected_observation)." }
+      }
+    },
+
+    "failure_classification": {
+      "type": "string",
+      "enum": [
+        "SCRIPT_ERROR",
+        "SECURITY_VIOLATION",
+        "CONNECTION_FAILURE",
+        "ENVIRONMENT_FAILURE",
+        "EXPECTED_TEST_FAILURE",
+        "PLAN_GAP",
+        "PARAMETER_APPLICATION_FAILURE"
+      ],
+      "description": "The single failure class assigned in §2.1.3 D1. Only PLAN_GAP and PARAMETER_APPLICATION_FAILURE are deviation-eligible; every other class must follow normal failure handling and is REJECTED here."
+    },
+
+    "reason": { "type": "string", "minLength": 10, "description": "Why the deviation is needed." },
+
+    "original_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The action as originally planned.",
+      "required": ["mo", "parameter"],
+      "properties": {
+        "mo": { "type": "string", "minLength": 1 },
+        "parameter": { "type": "string", "minLength": 1 },
+        "value": { "type": ["string", "number", "boolean", "null"] }
+      }
+    },
+
+    "proposed_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The proposed replacement action. Must remain within allowed_mos.json scope; enforced at execution by the Security Validator.",
+      "required": ["mo", "parameter"],
+      "properties": {
+        "mo": { "type": "string", "minLength": 1 },
+        "parameter": { "type": "string", "minLength": 1 },
+        "value": { "type": ["string", "number", "boolean", "null"] }
+      }
+    },
+
+    "objective_unchanged": {
+      "type": "boolean",
+      "description": "Coder assertion that the test objective is unchanged. The Deviation Validator re-checks this against original_test_plan.json; a false value (or a proposal that in fact changes the objective) is REJECTED and routed to the Planner."
+    },
+
+    "scope": {
+      "type": "string",
+      "enum": ["LOCAL", "STEP", "MILESTONE", "GLOBAL"],
+      "description": "Mutation scope. LOCAL/STEP may be approved by the Deviation Validator; MILESTONE/GLOBAL must be REJECTED and routed to the Planner."
+    },
+
+    "expected_result": { "type": "string", "minLength": 5, "description": "What the proposed action is expected to achieve." },
+
+    "risk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "affected_mos", "affected_test_steps"],
+      "properties": {
+        "level": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "affected_mos": { "type": "array", "items": { "type": "string" } },
+        "affected_test_steps": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "rollback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "action"],
+      "properties": {
+        "required": { "type": "boolean" },
+        "action": { "type": "string", "minLength": 5, "description": "How the change is reverted (e.g. 'restore configuredMaxTxPower to previous value')." }
+      }
+    },
+
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Pre-deviation evidence gate: at minimum the failing command_response and the current/expected parameter state. No evidence => no deviation.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "observation"],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": ["command_response", "current_mo_state", "expected_mo_state", "previous_command_result"],
+            "description": "Which evidence element this record provides."
+          },
+          "observation": { "type": "string", "minLength": 3 }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "golden-evaluation-schema",
+  "title": "Golden Evaluation Report (offline)",
+  "description": "Output of run_golden_evaluation.py — the OFFLINE evaluation of the Semantic Evaluator / workflow predictions against the golden dataset's human ground-truth labels. Distinct from the online per-mission semantic-evaluation.json. Reports verdict classification metrics, semantic-score error, and calibration (ECE / Brier). false_pass_rate (FP-PASS / all actual FAIL) is the safety-critical metric.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["dataset_version", "evaluator_version", "cases", "evaluated", "verdict_metrics"],
+  "properties": {
+    "dataset_version":  { "type": "string", "minLength": 1 },
+    "evaluator_version": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Which evaluator/rubric/prompt/model produced these predictions (traceability)."
+    },
+    "cases":     { "type": "integer", "minimum": 0 },
+    "evaluated": { "type": "integer", "minimum": 0 },
+    "verdict_metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accuracy", "precision", "recall", "f1", "false_pass_rate", "false_fail_rate", "confusion_matrix"],
+      "properties": {
+        "accuracy":        { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "precision":       { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "recall":          { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "f1":              { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "false_pass_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "FP-PASS / all actual FAIL — the safety-critical metric." },
+        "false_fail_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "confusion_matrix": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tp", "tn", "fp", "fn"],
+          "properties": {
+            "tp": { "type": "integer", "minimum": 0 },
+            "tn": { "type": "integer", "minimum": 0 },
+            "fp": { "type": "integer", "minimum": 0 },
+            "fn": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "semantic_metrics": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "mean_score":           { "type": ["number", "null"] },
+        "mean_absolute_error":  { "type": ["number", "null"] }
+      }
+    },
+    "calibration": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "ece":         { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Expected Calibration Error." },
+        "brier_score": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+      }
+    },
+    "per_case": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["golden_id", "predicted_verdict", "ground_truth_verdict", "correct"],
+        "properties": {
+          "golden_id":            { "type": "string" },
+          "subset":               { "type": ["string", "null"] },
+          "predicted_verdict":    { "type": ["string", "null"], "enum": ["PASS", "FAIL", "INCONCLUSIVE", null] },
+          "ground_truth_verdict": { "type": "string", "enum": ["PASS", "FAIL", "INCONCLUSIVE"] },
+          "predicted_semantic_score": { "type": ["integer", "null"] },
+          "correct":              { "type": "boolean" },
+          "note":                 { "type": ["string", "null"] }
+        }
+      }
+    },
+    "computed_at": { "type": ["string", "null"] }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "status": "PASS",
+  "analyzer_verdict": "PASS",
+  "verification_status": "RELIABLE",
+  "iteration": 1,
+  "log_reference": "LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+  "verified_claims": [
+    {
+      "analyzer_claim": "Barred target cell 1517115_3001_0001_11 was not configured as SCell for the UE",
+      "mandatory": true,
+      "checks": [
+        {
+          "check": "condition_present",
+          "result": true,
+          "detail": "coder output confirms cellBarred=0/BARRED and connModeUeAllowedToBarredCellType=NONE established at steps 2.1/2.2"
+        },
+        {
+          "check": "evidence_exists",
+          "result": true,
+          "detail": "RRCReconfiguration at 2026-09-13T19:22:02.115 present in log at cited location"
+        },
+        {
+          "check": "evidence_shows_event",
+          "result": true,
+          "detail": "scellToAddModList=[] with barred_cell_excluded note \u2014 barred cell absent from SCell config"
+        },
+        {
+          "check": "no_contradiction",
+          "result": true,
+          "detail": "no SCellToAddModList entry containing 1517115_3001_0001_11 anywhere in the traffic window"
+        }
+      ]
+    },
+    {
+      "analyzer_claim": "All DL traffic remained on PCell 1517115_3001_0001_10 with no traffic on the barred SCell",
+      "mandatory": true,
+      "checks": [
+        {
+          "check": "traffic_in_window",
+          "result": true,
+          "detail": "PM counters sampled at 2026-09-13T19:24:30 fall inside traffic window 19:22:05-19:26:05"
+        },
+        {
+          "check": "evidence_exists",
+          "result": true,
+          "detail": "pmMacVolDlSCell / pmMacVolDlPCell counters present at cited location"
+        },
+        {
+          "check": "evidence_shows_event",
+          "result": true,
+          "detail": "pmMacVolDlSCell(...0001_11)=0 while pmMacVolDlPCell(...0001_10)=1187430912 bytes"
+        },
+        {
+          "check": "no_contradiction",
+          "result": true,
+          "detail": "no non-zero SCell volume counter for the barred cell during traffic"
+        }
+      ]
+    }
+  ],
+  "failed_claims": [],
+  "evidence_validation": "PASS",
+  "notes": "Example verification. analyzer_verdict copied through unchanged; both mandatory criteria mapped to a verified claim with existing, non-contradicted evidence, so the Analyzer PASS is RELIABLE."
+}

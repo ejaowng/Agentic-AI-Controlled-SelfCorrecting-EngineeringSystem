@@ -1,0 +1,50 @@
+{
+  "status": "APPROVED",
+  "iteration": 2,
+  "fix_source": {
+    "rca_iteration": 1,
+    "fix_id": "H1"
+  },
+  "checks": {
+    "change_delta": {
+      "status": "PASS",
+      "changed_parameters": 1,
+      "maximum_allowed": 3,
+      "changes": [
+        {
+          "mo": "GNBCUCPFunction=1,UeMC=1,UeMCCellProfile=Default",
+          "parameter": "connModeUeAllowedToBarredCellType",
+          "original": "ALL",
+          "proposed": "NONE",
+          "change_type": "MODIFY"
+        }
+      ]
+    },
+    "oscillation": {
+      "status": "PASS",
+      "oscillation_count": 0,
+      "threshold": 1,
+      "oscillating_parameters": []
+    },
+    "static_mo_rules": {
+      "status": "PASS",
+      "violations": []
+    },
+    "fix_consistency": {
+      "status": "PASS",
+      "unmatched_changes": []
+    }
+  },
+  "decision": {
+    "status": "APPROVED",
+    "reason": "All deterministic Fix Gate checks passed: 1 parameter change (<= 3), no oscillation, no static MO rule violation, and the change matches the RCA fix suggestion referencing H1."
+  },
+  "post_apply_verification": {
+    "required": true,
+    "checks": [
+      { "id": "SMOKE_ATTACH", "required": true },
+      { "id": "SMOKE_CA_SETUP", "required": true }
+    ]
+  },
+  "notes": "APPROVED means the change satisfies the deterministic safety boundaries only; the subsequent Test Coder execution and Test Analyzer independently determine whether the fix actually resolves the failure."
+}

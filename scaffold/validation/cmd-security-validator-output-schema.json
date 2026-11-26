@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cmd-security-validator-output-schema",
+  "title": "Command Security Validator Output",
+  "description": "Deterministic BLOCKING decision for a single command. status=APPROVED iff ALL four checks PASS; any FAIL forces REJECTED. A REJECTED result STOPS the Command Execution Sub-Loop: the command MUST NOT execute and the loop hard-stops to the Ticket Generator. This validator answers only safety/authorization — it never scores plan alignment (that is the passive Integrity Auditor).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "iteration", "sequence", "checks", "violations"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["APPROVED", "REJECTED"],
+      "description": "APPROVED => the Command Executor may run the command. REJECTED => NO EXECUTION; hard-stop the sub-loop."
+    },
+    "iteration": { "type": "integer", "minimum": 1 },
+    "sequence":  { "type": "integer", "minimum": 1 },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dangerous_command", "credential_leak", "mo_scope", "parameter_scope"],
+      "description": "The four deterministic checks. Each is PASS or FAIL; any FAIL forces status=REJECTED.",
+      "properties": {
+        "dangerous_command": { "type": "string", "enum": ["PASS", "FAIL"], "description": "Allowlist check: known-safe verb (get/lget/show/set); unknown or destructive verb/shell-construct => FAIL." },
+        "credential_leak":   { "type": "string", "enum": ["PASS", "FAIL"], "description": "Command must not contain credentials or expanded secrets (password=, token=, $MOSHELL_PASSWORD, ...)." },
+        "mo_scope":          { "type": "string", "enum": ["PASS", "FAIL"], "description": "Every affected/target MO must appear in allowed_mos.json; otherwise MO_NOT_ALLOWED." },
+        "parameter_scope":   { "type": "string", "enum": ["PASS", "FAIL"], "description": "For set commands: parameter allowed, value in allowed range, and role constraint respected (e.g. PCell not barred)." }
+      }
+    },
+    "violations": {
+      "type": "array",
+      "description": "Zero on APPROVED. On REJECTED, one entry per failed check with a machine-checkable code and detail. Carried to the Ticket Generator verbatim for a [SECURITY] ticket.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "detail"],
+        "properties": {
+          "code":   { "type": "string", "enum": ["DANGEROUS_COMMAND", "UNKNOWN_COMMAND", "CREDENTIAL_LEAK", "MO_NOT_ALLOWED", "PARAMETER_NOT_ALLOWED", "VALUE_OUT_OF_RANGE", "ROLE_CONSTRAINT_VIOLATION"] },
+          "detail": { "type": "string", "minLength": 1 },
+          "offending_mo": { "type": "string" }
+        }
+      }
+    },
+    "notes": { "type": "string" }
+  }
+}

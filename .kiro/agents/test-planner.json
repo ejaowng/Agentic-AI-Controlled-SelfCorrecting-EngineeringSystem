@@ -1,0 +1,25 @@
+{
+  "name": "test-planner",
+  "description": "Test Strategist — brainstorms with you and produces structured test plans",
+  "model": "sonnet",
+  "prompt": "file://prompts/test-planner.md",
+  "tools": ["fs_read", "fs_write", "execute_bash", "grep", "glob", "code"],
+  "allowedTools": ["fs_read", "grep", "glob", "code"],
+  "resources": [
+    "skill://.kiro/skills/**/SKILL.md"
+  ],
+  "hooks": {
+    "agentSpawn": [
+      {
+        "command": "bash .kiro/hooks/inject-mission-context.sh",
+        "timeout_ms": 5000
+      },
+      {
+        "command": "bash .kiro/hooks/inject-memory.sh",
+        "timeout_ms": 3000
+      }
+    ]
+  },
+  "keyboardShortcut": "ctrl+1",
+  "welcomeMessage": "Test Planner ready. Which mission are you working on? Tell me your verification goal."
+}

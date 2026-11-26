@@ -1,0 +1,19 @@
+{
+  "iteration": 1,
+  "operation": "LOG_DOWNLOAD",
+  "status": "SUCCEEDED",
+  "success": true,
+  "exit_code": 0,
+  "stdout": "LOG_DOWNLOAD_SUCCESS=True",
+  "stderr": "",
+  "remote_file": "LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+  "local_file": "results/LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+  "connection_succeeded": true,
+  "remote_file_exists": true,
+  "download_completed": true,
+  "decompression_succeeded": true,
+  "local_file_exists": true,
+  "local_file_non_empty": true,
+  "started_at": "2026-09-13T19:27:01-05:00",
+  "completed_at": "2026-09-13T19:27:14-05:00"
+}

@@ -1,0 +1,95 @@
+{
+  "status": "PASS",
+  "planning_context": {
+    "planning_context_id": "planner_ctx_001",
+    "input_validation": { "status": "INPUT_VALID", "validator": "validate_test_planner.py" },
+    "source_snapshot": {
+      "feature_doc": { "path": "Feature Presentation NR Preemptive Mobility Management.pptx", "sha256": "a1b2c3d4e5f60718" },
+      "constraints": { "path": "../../constraints/test-planner-constraints.md", "sha256": "11223344556677889900" },
+      "mobasic": { "path": "../../knowledge/MOBasic.txt", "sha256": "99887766554433221100" }
+    },
+    "source_precedence": [
+      "live_state", "current_logs", "feature_doc", "constraints", "MOBasic", "context", "network_snapshots", "general_knowledge"
+    ],
+    "sampling_policy": { "candidate_count": 3, "temperature": 0.7, "max_invocation_retries": 2 }
+  },
+  "candidates": [
+    { "candidate_id": "planner_candidate_1", "generation": { "attempt": 1, "temperature": 0.7, "seed": "A", "status": "SUCCESS" }, "schema_valid": true, "plan_path": "results/planner-quality/candidate_1.json" },
+    { "candidate_id": "planner_candidate_2", "generation": { "attempt": 1, "temperature": 0.7, "seed": "B", "status": "SUCCESS" }, "schema_valid": true, "plan_path": "results/planner-quality/candidate_2.json" },
+    { "candidate_id": "planner_candidate_3", "generation": { "attempt": 1, "temperature": 0.7, "seed": "C", "status": "SUCCESS" }, "schema_valid": true, "plan_path": "results/planner-quality/candidate_3.json" }
+  ],
+  "semantic_checks": [
+    {
+      "candidate_id": "planner_candidate_1",
+      "checker": "semantic_check_planner",
+      "status": "ACCEPTED",
+      "checks": [
+        { "check_id": "CELL_ROLE_001", "category": "CELL_ROLE", "status": "PASS", "severity": "ERROR", "message": "SCell carries the barred modification; PCell stays unbarred." },
+        { "check_id": "MILESTONE_001", "category": "MILESTONE_COVERAGE", "status": "PASS", "severity": "ERROR", "message": "Required logging/airplane sequence present and ordered." },
+        { "check_id": "MO_001", "category": "MO_DEPENDENCY", "status": "PASS", "severity": "ERROR", "message": "Every MO dependency maps to a check-and-create step." },
+        { "check_id": "SRC_001", "category": "SOURCE_CONSISTENCY", "status": "PASS", "severity": "ERROR", "message": "No snapshot-only assertion without a live check." }
+      ],
+      "failed_check_ids": [],
+      "blocking_failures": 0,
+      "warnings": []
+    },
+    {
+      "candidate_id": "planner_candidate_2",
+      "checker": "semantic_check_planner",
+      "status": "REJECTED",
+      "checks": [
+        { "check_id": "CELL_ROLE_001", "category": "CELL_ROLE", "status": "FAIL", "severity": "ERROR", "message": "PCell is barred instead of the SCell." },
+        { "check_id": "MILESTONE_001", "category": "MILESTONE_COVERAGE", "status": "PASS", "severity": "ERROR", "message": "Sequence present." },
+        { "check_id": "MO_001", "category": "MO_DEPENDENCY", "status": "PASS", "severity": "ERROR", "message": "MO coverage present." },
+        { "check_id": "SRC_001", "category": "SOURCE_CONSISTENCY", "status": "PASS", "severity": "ERROR", "message": "OK." }
+      ],
+      "failed_check_ids": ["CELL_ROLE_001"],
+      "blocking_failures": 1,
+      "warnings": []
+    },
+    {
+      "candidate_id": "planner_candidate_3",
+      "checker": "semantic_check_planner",
+      "status": "REJECTED",
+      "checks": [
+        { "check_id": "CELL_ROLE_001", "category": "CELL_ROLE", "status": "PASS", "severity": "ERROR", "message": "Roles correct." },
+        { "check_id": "MILESTONE_001", "category": "MILESTONE_COVERAGE", "status": "PASS", "severity": "ERROR", "message": "Sequence present." },
+        { "check_id": "MO_001", "category": "MO_DEPENDENCY", "status": "FAIL", "severity": "ERROR", "message": "NRCellDU=CellB has no mapped check-and-create step." },
+        { "check_id": "SRC_001", "category": "SOURCE_CONSISTENCY", "status": "PASS", "severity": "ERROR", "message": "OK." }
+      ],
+      "failed_check_ids": ["MO_001"],
+      "blocking_failures": 1,
+      "warnings": []
+    }
+  ],
+  "selection": {
+    "selected_candidate_id": "planner_candidate_1",
+    "scores": [
+      { "candidate_id": "planner_candidate_1", "eligible": true, "s_milestones": 10, "s_roles": 2, "s_mo": 1, "total": 13 },
+      { "candidate_id": "planner_candidate_2", "eligible": false, "s_milestones": 0, "s_roles": 0, "s_mo": 0, "total": 0 },
+      { "candidate_id": "planner_candidate_3", "eligible": false, "s_milestones": 0, "s_roles": 0, "s_mo": 0, "total": 0 }
+    ],
+    "tie_break_reason": "single eligible candidate"
+  },
+  "critic": {
+    "critic_status": "COMPLETED",
+    "overall_assessment": "NEEDS_REVISION",
+    "critiques": [
+      { "critique_id": "CRIT_001", "severity": "WARNING", "category": "EVIDENCE_PLANNING", "description": "SCell barring lacks an explicit before/after live cellBarred check.", "affected_step_ids": ["2.1"], "required_action": "Add a live-state before/after check for cellBarred.", "resolvable": true }
+    ],
+    "blocking_issues": 0,
+    "non_blocking_issues": 1
+  },
+  "refinement": {
+    "performed": true,
+    "pass_number": 1,
+    "changed_fields": ["test_steps"],
+    "unresolved_critiques": []
+  },
+  "final_quality": {
+    "final_guardrail_status": "PASS",
+    "blocking_failures": 0,
+    "warnings": ["CRIT_001 addressed: added before/after cellBarred live check"],
+    "fallback_used": false
+  }
+}

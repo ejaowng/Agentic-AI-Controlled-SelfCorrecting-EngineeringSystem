@@ -1,0 +1,9 @@
+{
+  "iteration": 1,
+  "analyzer_output": { "path": "results/test-analyzer-output.json", "iteration": 1 },
+  "verifier_output": { "path": "results/test-verifier-output.json", "iteration": 1 },
+  "original_test_plan": { "path": "results/original_test_plan.json" },
+  "log": { "path": "results/LOG_TRACE_01_1517115_CGNB_PLDL15_RAC_TEST12_10.log" },
+  "golden_references": { "path": "../../knowledge/golden_dataset/golden_runs.json", "available": true },
+  "thresholds": { "semantic_pass_threshold": 80, "semantic_review_threshold": 70 }
+}

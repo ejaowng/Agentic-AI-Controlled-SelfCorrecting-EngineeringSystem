@@ -1,0 +1,85 @@
+{
+  "workflow": {
+    "workflow_id": "nr-preemptive-mobility-management-3-test1",
+    "max_attempts": 3,
+    "started_at": "2026-09-25T22:30:00-05:00",
+    "completed_at": null,
+    "missing_metrics": [],
+    "max_validation_retries": 2
+  },
+  "planner": {
+    "coverage_score": null,
+    "covered_milestones": [],
+    "milestone_evidence": [],
+    "total_milestones": 10,
+    "computed_at": null
+  },
+  "command_loop": {
+    "total_commands": 0,
+    "successful_commands": 0,
+    "execution_success_rate": null,
+    "attempts": []
+  },
+  "analyzer": {
+    "suggested_verdict": null,
+    "confidence_score": null,
+    "confidence_justification": null,
+    "evidence_complete": null,
+    "evidence": {
+      "rrc": null,
+      "scell_configuration": null,
+      "traffic": null
+    },
+    "log_download_success": null,
+    "computed_at": null
+  },
+  "workflow_health_score": {
+    "coverage": null,
+    "execution_rate": null,
+    "log_ok": null,
+    "analyzer_confidence": null,
+    "score": null,
+    "computed_at": null
+  },
+  "memory": {
+    "available": false,
+    "retrieval_attempted": null,
+    "retrieval_success": null,
+    "retrieval_latency_ms": null,
+    "candidate_count": null,
+    "selected_count": null,
+    "retrieval_ids": [],
+    "similarity_scores": [],
+    "applicability": [],
+    "contradictions": [],
+    "memory_used_by_planner": [],
+    "memory_used_by_rca": [],
+    "memory_stored": null,
+    "memory_store_id": null,
+    "bootstrap_error": null,
+    "effectiveness": null,
+    "computed_at": null
+  },
+  "semantic_eval": {
+    "status": "UNAVAILABLE",
+    "semantic_verdict": null,
+    "consistency_score": null,
+    "hallucination_risk": null,
+    "raw_confidence": null,
+    "semantic_adjusted_confidence": null,
+    "unsupported_claim_count": null,
+    "missing_evidence": [],
+    "evaluator_available": null,
+    "failure_type": null,
+    "evaluator_version": null,
+    "gate_decision": null,
+    "computed_at": null
+  },
+  "final_status": {
+    "test_verdict": null,
+    "workflow_status": null,
+    "completed_attempt": null,
+    "computed_at": null
+  },
+  "validation_retries": []
+}

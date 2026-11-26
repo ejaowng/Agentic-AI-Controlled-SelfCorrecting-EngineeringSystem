@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "feature-requirements-schema",
+  "title": "Feature Requirement Inventory (feature-requirements.json)",
+  "description": "A structured intermediate artifact the Feature Author emits BEFORE (or alongside) feature.md. It is the explicit inventory of the requirements the test must capture, extracted from the feature doc and SCOPED BY the pre-filled Goal / Objective. The deterministic coverage gate (validate_feature_author.py) then checks that every IN-SCOPE CRITICAL requirement is actually represented in some feature.md section — turning 'is the document complete?' from an LLM opinion into a machine-checkable contract. FEATURE-INDEPENDENT: no feature-specific fields. Separating 'extract what the source requires' from 'write the human-readable document' keeps the two tasks from blurring together.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "feature_id", "test_goal", "requirements"],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "feature-requirements/v1",
+      "description": "Schema identifier/version."
+    },
+    "inventory_mode": {
+      "type": "string",
+      "enum": ["LEGACY", "OBLIGATIONS"],
+      "description": "EXPLICIT coverage-enforcement mode (never inferred from the presence/absence of obligation data). LEGACY = requirement-level coverage only (the original behaviour); the per-requirement 'obligations' are not required and the planner obligation-coverage check is inert. OBLIGATIONS = every in-scope CRITICAL requirement MUST declare >=1 obligation and the planner must link every such obligation (enforced by validate_feature_author.py and validate_test_planner.py). The field is OPTIONAL for backward compatibility: when ABSENT the inventory is treated as LEGACY by the gates. Newly GENERATED inventories MUST set this to OBLIGATIONS explicitly (the generator writes it); a newly generated inventory is never silently downgraded. The schema default documents the legacy interpretation of an absent field.",
+      "default": "LEGACY"
+    },
+    "feature_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The feature identifier (e.g. 'FAJ 121 5893'), extracted from the deck."
+    },
+    "test_goal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "source"],
+      "description": "The SCOPE LIMITER. For this workflow the Goal / Objective section of feature.md is pre-filled manually and is authoritative: it bounds which deck requirements are in-scope. The author copies that goal text here verbatim so the coverage gate can resolve scope deterministically.",
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 10,
+          "description": "The verbatim (or faithfully-restated) test goal that bounds scope. For PMM this is the pre-filled '## Goal / Objective' section body."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["PREFILLED_GOAL", "DECK", "MISSION_ENV"],
+          "description": "Where the goal came from. PREFILLED_GOAL = the manually pre-filled Goal / Objective section (the normal case for this workflow)."
+        }
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The extracted requirements. Only requirements the Goal / Objective puts IN SCOPE need be CRITICAL; out-of-scope deck behaviours may still be listed with importance=OUT_OF_SCOPE for traceability (the coverage gate ignores those).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "statement", "importance", "in_scope", "source_refs", "covered_by_sections"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^REQ-[0-9]{3,}$",
+            "description": "Stable requirement id, e.g. REQ-001."
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 10,
+            "description": "One sentence stating the requirement the test must capture."
+          },
+          "importance": {
+            "type": "string",
+            "enum": ["CRITICAL", "IMPORTANT", "INFORMATIONAL", "OUT_OF_SCOPE"],
+            "description": "CRITICAL = the test is wrong/meaningless if this is not captured; the coverage gate HARD-REQUIRES every in-scope CRITICAL requirement to be represented in a feature.md section. IMPORTANT/INFORMATIONAL = should be represented but a gap is advisory. OUT_OF_SCOPE = recorded for traceability only; ignored by the coverage gate (the Goal puts it out of scope)."
+          },
+          "in_scope": {
+            "type": "boolean",
+            "description": "True iff the Goal / Objective scope limiter puts this requirement in scope. The coverage gate only enforces in_scope=true requirements; it also rejects any requirement that is both importance=CRITICAL and in_scope=false (a critical requirement cannot be out of scope — mark it OUT_OF_SCOPE instead)."
+          },
+          "source_refs": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Where in the source this requirement was found (e.g. 'slide 21', a verbatim deck quote, or 'PREFILLED_GOAL'). For an in-scope SOURCE requirement at least one ref should be a verbatim deck quote so grounding can be cross-checked.",
+            "items": { "type": "string", "minLength": 3 }
+          },
+          "covered_by_sections": {
+            "type": "array",
+            "description": "The feature.md section key(s) (from feature-sections.json) that represent this requirement. The coverage gate verifies each named key exists in feature.md AND that the requirement's salient tokens actually appear in at least one of those sections (so a mere claim of coverage is not enough).",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]+$"
+            }
+          },
+          "obligations": {
+            "type": "array",
+            "minItems": 1,
+            "description": "OBLIGATION-LEVEL decomposition of this requirement: the independent sub-requirements the test must EACH satisfy. Authored explicitly by the Feature Author (NOT derived at runtime by natural-language splitting). REQUIRED in OBLIGATIONS mode for every in-scope CRITICAL requirement (enforced deterministically by validate_feature_author.py); optional/ignored in LEGACY mode. The planner must link every obligation of every in-scope CRITICAL requirement to a concrete plan element (validate_test_planner.py). Each obligation statement must be grounded in this requirement's own statement.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["obligation_id", "statement"],
+              "properties": {
+                "obligation_id": {
+                  "type": "string",
+                  "pattern": "^REQ-[0-9]{3,}-[a-z]$",
+                  "description": "Stable obligation id namespaced under its requirement id, e.g. REQ-003-a. Must be unique across the whole inventory."
+                },
+                "statement": {
+                  "type": "string",
+                  "minLength": 10,
+                  "description": "One independent obligation drawn from the requirement statement."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

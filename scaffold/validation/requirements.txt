@@ -1,0 +1,3 @@
+# Runtime dependency for the workflow validators under validation/.
+# All validate_*.py / fix_validator.py gates and validate_metrics.py import jsonschema.
+jsonschema==4.26.0

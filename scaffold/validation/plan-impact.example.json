@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "deviation_id": "DEV-001",
+  "iteration": 1,
+  "sequence": 7,
+  "scope": "LOCAL",
+  "impact": {
+    "objective": { "state": "UNCHANGED", "detail": "Still verifying PMM behaviour under the configured PCell>SCell power delta." },
+    "evidence_requirements": { "state": "UNCHANGED", "detail": "Same required evidence (SCell power state, PMM trigger trace) as the original plan." },
+    "pass_fail_criteria": { "state": "UNCHANGED", "detail": "Pass/fail criteria unchanged; only the concrete power value differs." },
+    "preconditions": { "state": "UNCHANGED", "detail": "SCell unlocked, baseline captured — unchanged." },
+    "dependencies": { "state": "UNCHANGED", "detail": "STEP-04 dependencies unchanged." },
+    "parameters": {
+      "state": "MODIFIED",
+      "changed_parameters": [
+        { "mo": "NRSectorCarrier=26", "parameter": "configuredMaxTxPower", "from": 200, "to": 180 }
+      ]
+    },
+    "mos": ["NRSectorCarrier=26"]
+  },
+  "notes": "LOCAL deviation: parameter value adjusted within scope; all immutable dimensions preserved."
+}

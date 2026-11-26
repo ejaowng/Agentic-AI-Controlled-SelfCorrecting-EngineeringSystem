@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "plan-semantic-evaluator-output-schema",
+  "title": "Test Plan Independent Semantic Evaluator Output",
+  "description": "Output of the INDEPENDENT semantic evaluator for the Test Plan (the planner analogue of feature-semantic-evaluator). A DIFFERENT model family than the planner judges whether test-plan.json, read against feature.md + feature-requirements.json (approved in-scope requirements) + TestGoal.md, (a) covers the approved in-scope requirements and the TestGoal obligations, (b) is technically consistent with the evidence the plan itself cites, (c) makes no unsupported execution assumption, (d) carries pass/fail/inconclusive evidence that can distinguish those outcomes, and (e) is internally non-contradictory with a rollback that restores every mutation. FEATURE-INDEPENDENT: no feature vocabulary, MO names, roles, or expected values. It judges the relationship for whatever plan it is given. It intentionally does NOT re-judge checks already enforced deterministically (single-instance DN, MO->check-create mapping, snapshot/live rule, sub-loop contracts, ownership, role consistency). A graceful UNAVAILABLE (model unbound/down/malformed) is a well-formed artifact with semantic_verdict=NOT_EVALUATED and NEVER blocks; only a CONFIDENT CONTRADICTED/UNSAFE blocks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "semantic_verdict", "confidence", "dimension_findings", "evaluator_version", "evaluated_at"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["EVALUATED", "UNAVAILABLE"],
+      "description": "EVALUATED = the independent model returned a schema-valid judgment. UNAVAILABLE = evaluator unbound/failed; well-formed but carries no judgment (never blocks)."
+    },
+    "semantic_verdict": {
+      "type": "string",
+      "enum": ["CONSISTENT", "UNSUPPORTED", "CONTRADICTED", "UNSAFE", "NOT_EVALUATED"],
+      "description": "Overall judgment. CONSISTENT = the plan faithfully realizes the approved requirements/TestGoal and is internally sound. UNSUPPORTED = at least one dimension could not be supported (gap/uncertainty), but not a proven contradiction. CONTRADICTED = the plan provably contradicts an approved requirement/TestGoal or itself. UNSAFE = the plan would perform an unsafe action per the evidence. NOT_EVALUATED = UNAVAILABLE. Only a CONFIDENT CONTRADICTED or UNSAFE blocks."
+    },
+    "confidence": {
+      "type": ["number", "null"],
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "description": "The model's confidence in its overall verdict (0-1). null when UNAVAILABLE. The gate treats CONTRADICTED/UNSAFE as blocking ONLY when confidence >= the gate threshold."
+    },
+    "dimension_findings": {
+      "type": "array",
+      "description": "Per-dimension findings over the fixed review dimensions. Empty when UNAVAILABLE.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dimension", "status", "rationale"],
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "enum": ["REQUIREMENT_COVERAGE", "EVIDENCE_CONSISTENCY", "EXECUTION_ASSUMPTIONS", "VERDICT_DISTINGUISHABILITY", "CONTRADICTION_ROLLBACK"],
+            "description": "The review dimension (a-e). Feature-independent."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["OK", "UNSUPPORTED", "CONTRADICTED", "UNSAFE"],
+            "description": "OK = the dimension holds. UNSUPPORTED = a gap/uncertainty (advisory). CONTRADICTED/UNSAFE = a hard problem on this dimension."
+          },
+          "rationale": { "type": "string", "minLength": 3, "description": "Short reason, referencing the specific plan step/criterion/requirement it relied on." },
+          "reference": { "type": "string", "description": "Optional plan step id / requirement id / section the judgment relied on." }
+        }
+      }
+    },
+    "unsupported_items": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Specific plan claims/assumptions the model could not support (advisory)."
+    },
+    "contradictions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Specific plan elements that provably contradict an approved requirement/TestGoal or the plan itself, or are unsafe."
+    },
+    "failure_type": {
+      "type": ["string", "null"],
+      "enum": ["MODEL_UNAVAILABLE", "MALFORMED_OUTPUT", "TIMEOUT", null],
+      "description": "Set only when status=UNAVAILABLE; records why no judgment was produced."
+    },
+    "evaluator_version": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["model"],
+      "properties": {
+        "model": { "type": "string", "description": "Independent model id/family — MUST differ from the planner model for a genuine second opinion." },
+        "prompt_version": { "type": "string" }
+      }
+    },
+    "reasoning_summary": { "type": "string" },
+    "evaluated_at": { "type": "string", "minLength": 1 },
+    "feature_md_sha256": {
+      "type": ["string", "null"],
+      "description": "OPTIONAL input binding: SHA-256 (hex) of the EXACT feature.md text evaluated."
+    },
+    "requirements_sha256": {
+      "type": ["string", "null"],
+      "description": "OPTIONAL input binding: SHA-256 (hex) of the EXACT feature-requirements.json text evaluated (empty-string hash when absent)."
+    },
+    "test_goal_sha256": {
+      "type": ["string", "null"],
+      "description": "OPTIONAL input binding: SHA-256 (hex) of the EXACT TestGoal.md text evaluated (empty-string hash when absent)."
+    },
+    "plan_sha256": {
+      "type": ["string", "null"],
+      "description": "OPTIONAL input binding: SHA-256 (hex) of the EXACT test-plan.json text evaluated. A downstream gate reuses this verdict ONLY when ALL four input fingerprints match; otherwise it re-evaluates."
+    }
+  }
+}

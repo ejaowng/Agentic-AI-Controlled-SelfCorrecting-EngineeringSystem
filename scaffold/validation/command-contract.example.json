@@ -1,0 +1,9 @@
+{
+  "command": "get NRCellDU=1517115_3001_0001_11 cellBarred",
+  "execution_intent": "verify_state",
+  "target_milestone": "M3",
+  "expected_observation": "SCell 1517115_3001_0001_11 cellBarred is BARRED (true)",
+  "affected_mos": ["NRCellDU=1517115_3001_0001_11"],
+  "reason": "Verify the SCell barred state was established before checking the UE SCell configuration during traffic.",
+  "sequence": 7
+}

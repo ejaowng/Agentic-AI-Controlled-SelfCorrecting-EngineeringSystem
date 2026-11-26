@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "memory-applicability-schema",
+  "title": "Episodic Memory Applicability / Contradiction Record",
+  "description": "Deterministic per-memory applicability decision used mainly by the RCA (§RCA.-1 Memory Contradiction Detection). Each retrieved memory is labelled APPLICABLE / NOT_APPLICABLE / CONTRADICTED by comparing its historical conditions against CURRENT evidence and live state. A CONTRADICTED memory (e.g. its validated fix targets a parameter that is already correct now) MUST NOT be reused. This is orchestrator-owned; the LLM does not decide applicability.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["consumer", "assessments", "computed_at"],
+  "properties": {
+    "consumer": { "type": "string", "enum": ["planner", "rca"] },
+    "assessments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["memory_id", "applicability", "reason"],
+        "properties": {
+          "memory_id": { "type": "string", "minLength": 1 },
+          "applicability": { "type": "string", "enum": ["APPLICABLE", "NOT_APPLICABLE", "CONTRADICTED"] },
+          "reason": { "type": "string", "minLength": 1 },
+          "action": { "type": ["string", "null"], "description": "e.g. 'Do not reuse historical fix.' for CONTRADICTED." }
+        }
+      }
+    },
+    "computed_at": { "type": "string", "minLength": 1 }
+  }
+}

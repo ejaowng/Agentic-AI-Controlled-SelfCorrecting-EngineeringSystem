@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critic-output-schema",
+  "title": "Critic Output (Planner §P4 / RCA §R4)",
+  "description": "Structured Critic reflection. The Critic reviews the selected candidate and identifies supported improvements/contradictions; it MUST NOT rewrite the plan/RCA, override constraints, or authorize fixes. Deterministic validators remain the final authority. blocking_issues>0 means the refinement pass has ERROR-severity critiques to address; it does not by itself accept or reject the candidate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["critic_status", "overall_assessment", "critiques", "blocking_issues", "non_blocking_issues"],
+  "properties": {
+    "critic_status": { "type": "string", "enum": ["COMPLETED", "ERROR"] },
+    "overall_assessment": { "type": "string", "enum": ["ACCEPTABLE", "NEEDS_REVISION", "REJECT"] },
+    "critiques": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["critique_id", "severity", "category", "description", "required_action", "resolvable"],
+        "properties": {
+          "critique_id": { "type": "string", "minLength": 3 },
+          "severity": { "type": "string", "enum": ["ERROR", "WARNING"] },
+          "category": { "type": "string", "minLength": 2 },
+          "description": { "type": "string", "minLength": 5 },
+          "affected_step_ids": { "type": "array", "items": { "type": "string" } },
+          "affected_hypothesis_id": { "type": "string" },
+          "affected_fix_id": { "type": "string" },
+          "evidence_refs": { "type": "array", "items": { "type": "string" } },
+          "required_action": { "type": "string", "minLength": 3 },
+          "resolvable": { "type": "boolean" }
+        }
+      }
+    },
+    "blocking_issues": { "type": "integer", "minimum": 0 },
+    "non_blocking_issues": { "type": "integer", "minimum": 0 }
+  }
+}

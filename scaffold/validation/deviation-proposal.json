@@ -1,0 +1,41 @@
+{
+  "deviation_id": "DEV-001",
+  "iteration": 1,
+  "sequence": 7,
+  "step_id": "2.2",
+  "target_milestone": "M3_Barring",
+  "trigger": {
+    "type": "COMMAND_FAILURE",
+    "command": "set NRCellDU=1517115_3001_0001_11 connModeUeAllowedToBarredCellType NONE",
+    "failure_evidence": "Node returned 'Total: 0 MOs attempted, 0 MOs set' and the subsequent get returned 0 MOs — the attribute connModeUeAllowedToBarredCellType does not exist on NRCellDU in this MOM. A wildcard 'get . connModeUeAllowedToBarredCellType' resolved it to UeMC=1,UeMCCellProfile=Default (currently 0 (ALL))."
+  },
+  "failure_classification": "PLAN_GAP",
+  "reason": "feature.md/the plan assumed NRCellDU::connModeUeAllowedToBarredCellType, but on the live MOM (MSRBS_NODE_MODEL_26.Q4) the attribute is on UeMC=1,UeMCCellProfile=Default (the profile both NRCellCU ..._10 and ..._11 reference). The test objective (bar the SCell candidate so it is not accessible for SCell traffic) is unchanged; only the MO that carries the access-control attribute differs.",
+  "original_action": {
+    "mo": "NRCellDU=1517115_3001_0001_11",
+    "parameter": "connModeUeAllowedToBarredCellType",
+    "value": "NONE"
+  },
+  "proposed_action": {
+    "mo": "UeMC=1,UeMCCellProfile=Default",
+    "parameter": "connModeUeAllowedToBarredCellType",
+    "value": "NONE"
+  },
+  "objective_unchanged": true,
+  "scope": "STEP",
+  "expected_result": "connModeUeAllowedToBarredCellType becomes NONE on the UeMCCellProfile referenced by the cells, so the barred SCell candidate is not accessible for SpCell or SCell traffic.",
+  "risk": {
+    "level": "MEDIUM",
+    "affected_mos": ["UeMC=1,UeMCCellProfile=Default"],
+    "affected_test_steps": ["2.2"]
+  },
+  "rollback": {
+    "required": true,
+    "action": "restore UeMC=1,UeMCCellProfile=Default connModeUeAllowedToBarredCellType to its original value ALL"
+  },
+  "evidence": [
+    { "source": "command_response", "observation": "set NRCellDU=..._11 connModeUeAllowedToBarredCellType NONE -> 0 MOs attempted, 0 MOs set." },
+    { "source": "current_mo_state", "observation": "get . connModeUeAllowedToBarredCellType -> UeMC=1,UeMCCellProfile=Default = 0 (ALL); NRCellDU has no such attribute." },
+    { "source": "expected_mo_state", "observation": "Test requires the barred SCell candidate's access control = NONE; the profile both cells reference carries this attribute." }
+  ]
+}

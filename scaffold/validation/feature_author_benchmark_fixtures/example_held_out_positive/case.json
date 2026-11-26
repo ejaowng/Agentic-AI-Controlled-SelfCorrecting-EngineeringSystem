@@ -1,0 +1,9 @@
+{
+  "name": "example_held_out_positive",
+  "kind": "positive",
+  "severity": "n/a",
+  "expected_verdict": "PASS",
+  "expected_tags": [],
+  "held_out": true,
+  "notes": "Example on-disk fixture (synthetic baseline) demonstrating the fixture layout and the held-out split. Replace/augment with REAL .pptx decks per README."
+}

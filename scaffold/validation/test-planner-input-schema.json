@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-planner-input-schema",
+  "title": "Test Planner Input",
+  "description": "Structural + semantic contract for everything the Test Planner must receive BEFORE it starts. Every referenced source is validated for existence, readability, and non-emptiness. Snapshots are reference-only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "feature_doc",
+    "constraints",
+    "context",
+    "knowledge",
+    "network_snapshots",
+    "feature_definition",
+    "mo_dependencies",
+    "dependency_chain"
+  ],
+  "properties": {
+    "feature_doc": { "$ref": "#/$defs/requiredReadableFile" },
+    "constraints": { "$ref": "#/$defs/requiredReadableFile" },
+    "context": { "$ref": "#/$defs/requiredReadableFile" },
+    "knowledge": { "$ref": "#/$defs/requiredReadableFile" },
+    "network_snapshots": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/referenceSnapshot" }
+    },
+
+    "feature_definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section C — the feature must actually be defined, not inferred.",
+      "required": [
+        "test_objective",
+        "expected_behavior",
+        "test_method",
+        "pass_criteria",
+        "failure_criteria"
+      ],
+      "properties": {
+        "test_objective":  { "type": "string", "minLength": 10 },
+        "expected_behavior": { "type": "string", "minLength": 10 },
+        "test_method":     { "type": "string", "minLength": 10 },
+        "pass_criteria":   { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 3 } },
+        "failure_criteria":{ "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 3 } }
+      }
+    },
+
+    "mo_dependencies": {
+      "type": "array",
+      "description": "Section E — MOs the test depends on, identified from reference data, syntactically validated. reference_only means the value came from a snapshot and MUST be confirmed live.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mo_name", "attribute", "syntactically_valid", "source", "reference_only"],
+        "properties": {
+          "mo_name": {
+            "type": "string",
+            "description": "MO type/name, e.g. NRCellDU, NRSectorCarrier=27, NRCellRelation",
+            "pattern": "^[A-Za-z][A-Za-z0-9]*(=[^,\\s][^,]*)?(,[A-Za-z][A-Za-z0-9]*(=[^,\\s][^,]*)?)*$"
+          },
+          "attribute": { "type": "string", "minLength": 1 },
+          "syntactically_valid": { "const": true },
+          "source": { "type": "string", "enum": ["snapshot", "MOBasic", "feature_doc", "context"] },
+          "reference_only": { "type": "boolean" }
+        }
+      }
+    },
+
+    "dependency_chain": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section F — Feature → functionality → network objects → MOs → UE config → traffic → evidence. Each link must be establishable from an allowed source, never invented.",
+      "required": [
+        "feature",
+        "required_functionality",
+        "required_network_objects",
+        "required_mos",
+        "required_ue_configuration",
+        "required_traffic",
+        "required_evidence"
+      ],
+      "properties": {
+        "feature": { "$ref": "#/$defs/chainLink" },
+        "required_functionality": { "$ref": "#/$defs/chainLink" },
+        "required_network_objects": { "$ref": "#/$defs/chainLink" },
+        "required_mos": { "$ref": "#/$defs/chainLink" },
+        "required_ue_configuration": { "$ref": "#/$defs/chainLink" },
+        "required_traffic": { "$ref": "#/$defs/chainLink" },
+        "required_evidence": { "$ref": "#/$defs/chainLink" }
+      }
+    }
+  },
+
+  "$defs": {
+    "requiredReadableFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "exists", "readable", "non_empty"],
+      "properties": {
+        "path":     { "type": "string", "minLength": 1 },
+        "exists":   { "const": true },
+        "readable": { "const": true },
+        "non_empty":{ "const": true }
+      }
+    },
+    "referenceSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "exists", "reference_only"],
+      "properties": {
+        "path":           { "type": "string", "minLength": 1 },
+        "exists":         { "const": true },
+        "reference_only": { "const": true }
+      }
+    },
+    "chainLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["established", "source", "value"],
+      "properties": {
+        "established": {
+          "const": true,
+          "description": "If a link cannot be established, the whole input is INVALID — do not invent it."
+        },
+        "source": { "type": "string", "enum": ["feature_doc", "MOBasic", "context", "constraints", "snapshot"] },
+        "value":  { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

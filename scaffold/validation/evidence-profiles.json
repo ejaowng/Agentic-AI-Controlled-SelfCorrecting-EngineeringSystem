@@ -1,0 +1,41 @@
+{
+  "$schema_note": "CODE-OWNED evidence-profile registry. The SOLE source of (a) valid evidence_profile IDs, (b) the input-scanner regex patterns the analyzer-input generator uses to confirm required runtime events, and (c) trace-modality capabilities such as whether attach capture is required. FEATURE-INDEPENDENT: contains no feature/MO/cell names. feature.md and the promoted plan's free-text evidence_requirements[].evidence NEVER contribute scanner patterns — patterns live ONLY here, keyed by the plan's validated evidence_profile id. A scheduler profile controls modality ONLY (e.g. it may omit attach capture); it never itself establishes CA/2CC or any feature behaviour — that evidence is still required via the plan's evidence_requirements[] and the analyzer OUTPUT evidence-coverage gate. This registry is the single authoritative validation path for a plan's profile reference (no duplicated static schema enum). There is ONE profile list: each profile's `collection_profile` names the matching entry in log-collection-profiles.json, which supplies ONLY collection-specific metadata (ordered logging phrases for the Feature Author gate). The registry remains authoritative for profile identity + capabilities.",
+  "registry_version": "1.1",
+  "default_profile": "RCA_CALL_FLOW",
+  "pattern_syntax": "python_regex_case_insensitive",
+  "$traffic_patterns_note": "OPTIONAL per-profile 'traffic_patterns': generic, feature-independent regexes for CONCRETE, timestamped data-plane TRANSFER activity used to establish time_window.covers_traffic for trace modalities that do NOT emit the default UE-side iperf text (iperf|[GMK]bits/sec|bitrate). When a profile OMITS this key the scanner uses the default iperf traffic patterns, so existing profiles (RCA_CALL_FLOW, THROUGHPUT_SHORT) are unchanged. These patterns MUST denote actual DL/UL data transmission (e.g. PDSCH cell scheduling summary); generic scheduler messages and CA activation/configuration counters are deliberately NOT traffic patterns — CA activation alone must never establish covers_traffic. No feature/MO/cell names appear here.",
+  "profiles": {
+    "RCA_CALL_FLOW": {
+      "title": "RCA call-flow trace (full attach + traffic window)",
+      "collection_profile": "RCA_CALL_FLOW",
+      "requires_attach_capture": true,
+      "establishes": ["attach_call_flow", "traffic_window_alignment"],
+      "scanner_patterns": [
+        "rrc.?setup|rrc.?reconfiguration|handover",
+        "ue.?context"
+      ]
+    },
+    "THROUGHPUT_SHORT": {
+      "title": "Throughput short-window trace (post-stabilization capture)",
+      "collection_profile": "THROUGHPUT_SHORT",
+      "requires_attach_capture": false,
+      "establishes": ["traffic_window_alignment"],
+      "scanner_patterns": [],
+      "traffic_patterns": [
+        "pdsch.?cell.?sched.?summ.*(nrbused|slotnewtxtbs|npdschtx|ndlprb|nslotnewtxdlprb)[^0-9]*[1-9]"
+      ]
+    },
+    "SCHEDULER_SHORT": {
+      "title": "Generic scheduler-log trace (scheduler activity + traffic window; attach not captured)",
+      "collection_profile": "SCHEDULER_SHORT",
+      "requires_attach_capture": false,
+      "establishes": ["scheduler_activity", "traffic_window_alignment"],
+      "scanner_patterns": [
+        "scheduler|sched|mac.?sched"
+      ],
+      "traffic_patterns": [
+        "pdsch.?cell.?sched.?summ|pdsch.?sched.?summ|dl.?sch.?.*pdsch.?alloc"
+      ]
+    }
+  }
+}

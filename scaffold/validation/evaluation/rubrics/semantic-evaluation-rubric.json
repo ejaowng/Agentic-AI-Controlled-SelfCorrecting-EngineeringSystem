@@ -1,0 +1,106 @@
+{
+  "rubric_id": "semantic-evaluation-rubric",
+  "rubric_version": "v1",
+  "title": "Semantic Evaluation Rubric (V5.0) — eight explicit dimensions",
+  "description": "The explicit scoring dimensions the Semantic Evaluator applies instead of a vague 'is this reasoning good?'. Each dimension is a bounded integer; consistency_score == sum(dimensions) (0-100). The evaluator must justify every dimension score against claim-level evidence in logical_chain[]; the dimension score is a SUMMARY of that audit trail, never a free-standing number. Historical golden references and episodic memory are advisory only and never raise a dimension score on their own. This rubric is versioned so a stored consistency_score is traceable (metrics / offline golden evaluation).",
+  "guiding_principle": "LLM discovers and reasons -> deterministic code verifies -> independent semantic evaluation challenges the reasoning -> the workflow trusts only evidence-supported conclusions. The evaluator may REDUCE trust in a PASS but never creates a PASS or flips a FAIL.",
+  "max_total": 100,
+  "dimensions": [
+    {
+      "key": "evidence_grounding",
+      "label": "Evidence Grounding",
+      "max": 20,
+      "floor_for_semantic_pass": 10,
+      "question": "Does every asserted claim cite evidence (log line, PM counter, MO value, feature-doc reference) that actually exists in the current-run artifacts?",
+      "scoring_guidance": [
+        "18-20: every mandatory claim cites existing, relevant current-run evidence; no claim rests on assumption or general knowledge.",
+        "10-17: most claims grounded but at least one leans on weak or indirect evidence.",
+        "0-9: one or more mandatory claims are ungrounded. Below the floor (10) a semantic PASS is BLOCKED and hallucination_risk cannot be LOW."
+      ]
+    },
+    {
+      "key": "causal_consistency",
+      "label": "Causal Consistency",
+      "max": 20,
+      "question": "Do the observation -> interpretation -> causal-inference -> expected-behaviour -> conclusion transitions each hold, or is a step asserted without a demonstrated link?",
+      "scoring_guidance": [
+        "18-20: every transition in the chain is demonstrated by cited evidence.",
+        "10-17: the chain mostly holds but one link is implied rather than demonstrated.",
+        "0-9: a causal leap (e.g. 'config present therefore behaviour occurred') with no runtime evidence."
+      ]
+    },
+    {
+      "key": "objective_alignment",
+      "label": "Objective Alignment",
+      "max": 15,
+      "question": "Does the conclusion answer the ORIGINAL test objective (from original_test_plan.json), not merely a mutated/partial active plan?",
+      "scoring_guidance": [
+        "13-15: conclusion directly answers the original objective and all mandatory pass criteria.",
+        "7-12: answers the objective but omits or only partially covers a mandatory criterion.",
+        "0-6: conclusion addresses a different or narrower question than the original objective."
+      ]
+    },
+    {
+      "key": "expected_actual_consistency",
+      "label": "Expected vs Actual Consistency",
+      "max": 15,
+      "question": "Does the actual observed behaviour match the expected behaviour / pass criterion the feature defines?",
+      "scoring_guidance": [
+        "13-15: observed behaviour clearly matches (PASS) or clearly diverges (FAIL) from the expected criterion, consistently with the verdict.",
+        "7-12: partial or ambiguous match.",
+        "0-6: observed behaviour contradicts the stated verdict."
+      ]
+    },
+    {
+      "key": "temporal_consistency",
+      "label": "Temporal Consistency",
+      "max": 10,
+      "question": "Are the cited events within the correct time window (e.g. the traffic window), rather than reusing an event from outside the relevant interval?",
+      "scoring_guidance": [
+        "8-10: all cited events fall within the correct window.",
+        "4-7: at least one event is near or outside the window.",
+        "0-3: the conclusion relies on an event clearly outside the test interval."
+      ]
+    },
+    {
+      "key": "configuration_consistency",
+      "label": "Configuration vs Runtime Consistency",
+      "max": 10,
+      "question": "Is configuration state (what was SET on the node) kept distinct from runtime behaviour (what the UE/network actually DID), rather than conflated?",
+      "scoring_guidance": [
+        "8-10: configuration and runtime evidence are cited separately and both support the conclusion.",
+        "4-7: some conflation of 'configured' with 'happened'.",
+        "0-3: the conclusion treats a configuration value as proof of runtime behaviour."
+      ]
+    },
+    {
+      "key": "alternative_explanation",
+      "label": "Alternative Explanation Check",
+      "max": 5,
+      "question": "Were plausible alternative explanations for the observation considered and excluded with evidence?",
+      "scoring_guidance": [
+        "4-5: at least one plausible alternative explicitly considered and excluded.",
+        "2-3: alternatives acknowledged but not excluded.",
+        "0-1: no consideration of alternatives (single-cause assumption)."
+      ]
+    },
+    {
+      "key": "unsupported_claim_penalty",
+      "label": "Unsupported Claim Penalty (points retained)",
+      "max": 5,
+      "question": "How free of unsupported claims is the reasoning? This is points RETAINED: 5 = no unsupported claims; 0 = many.",
+      "scoring_guidance": [
+        "5: no unsupported claims.",
+        "2-4: one or two minor unsupported claims.",
+        "0-1: multiple unsupported claims (also populate unsupported_claims[])."
+      ]
+    }
+  ],
+  "hard_rules": [
+    "consistency_score == sum of the eight dimension scores (deterministically re-checked by validate_semantic_evaluator.py).",
+    "No evidence -> no supported claim -> no semantic PASS: evidence_grounding must be >= its floor (10) and no MANDATORY claim may be unsupported for status=PASS.",
+    "status=PASS additionally requires analyzer_verdict=PASS AND verification_status=RELIABLE AND semantic_verdict=CONSISTENT AND consistency_score >= SEMANTIC_PASS_THRESHOLD (80) AND no missing_evidence AND no contradicting_evidence.",
+    "raw_confidence is immutable (copied from the Analyzer). semantic_adjusted_confidence = raw_confidence * consistency_score / 100 is a SEPARATE derived operational metric, never a rewrite and never empirical calibration.",
+    "On any evaluator failure, emit status=UNAVAILABLE with consistency_score=null (never invent a score); the Gate then applies the deterministic fallback."
+  ]
+}

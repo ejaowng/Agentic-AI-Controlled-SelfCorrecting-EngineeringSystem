@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-ticket-generator-output-schema",
+  "title": "Test Ticket Generator Output",
+  "description": "Strict structural contract for the Ticket Generator's structured output. The defect ticket must be fully populated, and (enforced semantically by validate_test_ticket_generator.py) must NOT introduce information not present in the validated final RCA: root cause, evidence, reproduction steps, actual behavior, and severity/confidence are all cross-checked against the RCA so the ticket cannot fabricate a defect.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "ticket"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["COMPLETE", "SKIPPED"],
+      "description": "COMPLETE when a ticket was generated from a valid final RCA; SKIPPED when no final RCA existed."
+    },
+    "ticket": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "description",
+        "environment",
+        "steps_to_reproduce",
+        "expected_behavior",
+        "actual_behavior",
+        "root_cause",
+        "evidence",
+        "attachments",
+        "severity",
+        "confidence"
+      ],
+      "properties": {
+        "title":       { "type": "string", "minLength": 5 },
+        "description": { "type": "string", "minLength": 10 },
+        "environment": { "type": "string", "minLength": 5 },
+        "steps_to_reproduce": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 3 }
+        },
+        "expected_behavior": { "type": "string", "minLength": 5 },
+        "actual_behavior":   { "type": "string", "minLength": 5 },
+        "root_cause":        { "type": "string", "minLength": 10 },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Evidence records; MUST be a subset of the RCA evidence (same source + location).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "location", "observation"],
+            "properties": {
+              "source":      { "type": "string", "minLength": 1 },
+              "location":    { "type": "string", "minLength": 1 },
+              "observation": { "type": "string", "minLength": 3 }
+            }
+          }
+        },
+        "attachments": {
+          "type": "array",
+          "description": "Referenced files (logs, RCA report). Paths are validated to exist on disk.",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "severity":   { "type": "string", "enum": ["CRITICAL", "MAJOR", "MINOR", "TRIVIAL"] },
+        "confidence": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] }
+      }
+    },
+    "source_rca": {
+      "type": "string",
+      "description": "Path to the RCA output the ticket was generated from."
+    },
+    "notes": { "type": "string" }
+  }
+}

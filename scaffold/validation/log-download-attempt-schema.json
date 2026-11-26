@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "log-download-attempt-schema",
+  "title": "Log Download Attempt Record",
+  "description": "Structured, per-attempt execution record for the log-download external-script boundary (workflow §3.D). The Graceful Failure Principle requires that a non-zero exit code, exception, timeout, missing/unreadable/empty file, or malformed script output is captured as structured evidence rather than crashing the workflow. The orchestrator persists one of these records at results/log-download-attempt_{iteration}.json. It is append-only/immutable per attempt: a later successful attempt writes a NEW file, never overwriting a prior false with true. Semantic rules (success<->status/chain consistency, pessimistic default on invalid output, error_type required on failure) are enforced by validate_log_download.py in addition to this structural schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iteration",
+    "operation",
+    "status",
+    "success",
+    "exit_code",
+    "stdout",
+    "stderr",
+    "remote_file",
+    "local_file",
+    "connection_succeeded",
+    "remote_file_exists",
+    "download_completed",
+    "decompression_succeeded",
+    "local_file_exists",
+    "local_file_non_empty",
+    "started_at",
+    "completed_at"
+  ],
+  "properties": {
+    "iteration":  { "type": "integer", "minimum": 1, "description": "Workflow iteration (attempt) this download belongs to." },
+    "operation":  { "type": "string", "const": "LOG_DOWNLOAD" },
+    "status":     { "type": "string", "enum": ["SUCCEEDED", "FAILED"], "description": "Summary outcome. Must be consistent with success." },
+    "success":    { "type": "boolean", "description": "Business result of the download operation (all chain steps succeeded). Independent of exit_code." },
+
+    "exit_code":  { "type": ["integer", "null"], "description": "Process exit code (execution health). null only if the process could not be launched at all." },
+    "stdout":     { "type": "string", "description": "Captured stdout (should carry the explicit LOG_DOWNLOAD_SUCCESS=True/False marker)." },
+    "stderr":     { "type": "string", "description": "Captured stderr." },
+
+    "error_type": {
+      "type": "string",
+      "enum": [
+        "CONNECTION_FAILURE",
+        "AUTHENTICATION_FAILURE",
+        "REMOTE_FILE_NOT_FOUND",
+        "REMOTE_FILE_EMPTY",
+        "DOWNLOAD_TIMEOUT",
+        "DOWNLOAD_INTERRUPTED",
+        "DECOMPRESSION_FAILURE",
+        "LOCAL_FILE_MISSING",
+        "LOCAL_FILE_EMPTY",
+        "LOCAL_FILE_UNREADABLE",
+        "SCRIPT_EXECUTION_ERROR",
+        "INVALID_SCRIPT_OUTPUT"
+      ],
+      "description": "Failure taxonomy. Required when success=false; must be absent (or null) when success=true. Lets the RCA distinguish an evidence-collection failure from a feature failure."
+    },
+    "error_message": { "type": ["string", "null"], "description": "Human-readable error detail; recommended when success=false." },
+
+    "remote_file": { "type": "string", "minLength": 1, "description": "Remote log file the download targeted." },
+    "local_file":  { "type": "string", "minLength": 1, "description": "Local (decompressed) destination path under results/." },
+
+    "connection_succeeded":    { "type": "boolean" },
+    "remote_file_exists":      { "type": "boolean" },
+    "download_completed":      { "type": "boolean" },
+    "decompression_succeeded": { "type": "boolean" },
+    "local_file_exists":       { "type": "boolean" },
+    "local_file_non_empty":    { "type": "boolean" },
+
+    "started_at":   { "type": "string", "minLength": 1 },
+    "completed_at": { "type": "string", "minLength": 1 }
+  }
+}

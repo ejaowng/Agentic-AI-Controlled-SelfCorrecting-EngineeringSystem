@@ -1,0 +1,13 @@
+{
+  "iteration": 1,
+  "attempts_exhausted": false,
+  "thresholds": {
+    "semantic_pass_threshold": 70,
+    "semantic_review_threshold": 70,
+    "confidence_threshold": 0.70
+  },
+  "analyzer_output": { "path": "results/test-analyzer-output.json" },
+  "verifier_output": { "path": "results/test-verifier-output.json" },
+  "semantic_evaluation": { "path": "results/semantic-evaluation.json" },
+  "metrics": { "path": "results/metrics.json" }
+}

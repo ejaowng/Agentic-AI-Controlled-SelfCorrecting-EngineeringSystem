@@ -1,0 +1,37 @@
+{
+  "status": "COMPLETE",
+  "source_rca": "results/test-rca-analyzer-output.final.example.json",
+  "ticket": {
+    "title": "CRGNB: barred cell admitted as SCell despite connModeUeAllowedToBarredCellType=NONE",
+    "description": "During intra-gNB DL CA on CRGNB 1517115, the barred SCell candidate 1517115_3001_0001_11 was configured as an SCell for the UE even though connModeUeAllowedToBarredCellType was set to NONE and the cell was barred. SCell selection is not honoring the barring policy.",
+    "environment": "CRGNB 1517115 (DL15), UE R5CY14EKT4V, moshell 2001:1b70:4294:fd0a::34, iPerf 10.109.0.226:9006",
+    "steps_to_reproduce": [
+      "Configure CA between PCell 1517115_3001_0001_10 and SCell candidate 1517115_3001_0001_11 on CRGNB 1517115",
+      "Set NRCellDU=...0001_11 cellBarred=0 (BARRED)",
+      "Set connModeUeAllowedToBarredCellType=3 (NONE) and confirm live",
+      "Attach a CA-capable UE and run DL iperf3 reverse for 240s",
+      "Observe RRCReconfiguration scellToAddModList including the barred cell"
+    ],
+    "expected_behavior": "The barred cell 1517115_3001_0001_11 is excluded from SCell selection; all DL traffic remains on the PCell.",
+    "actual_behavior": "The barred cell 1517115_3001_0001_11 was configured as an SCell for the UE during DL traffic (present in scellToAddModList).",
+    "root_cause": "gNB SCell selection ignores connModeUeAllowedToBarredCellType=NONE and admits barred cells as SCell candidates.",
+    "evidence": [
+      {
+        "source": "LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log",
+        "location": "2026-09-13T19:22:02.115 RRCReconfiguration",
+        "observation": "scellToAddModList contained the barred cell 1517115_3001_0001_11"
+      },
+      {
+        "source": "coder environment_state + trace",
+        "location": "connModeUeAllowedToBarredCellType=3(NONE) vs scellToAddModList at 19:22:02",
+        "observation": "barred cell admitted as SCell despite NONE being set and confirmed live"
+      }
+    ],
+    "attachments": [
+      "results/LOG_TRACE_01_1517115_CGNB_PLDL05_RAC_TEST12_10.log"
+    ],
+    "severity": "MAJOR",
+    "confidence": "HIGH"
+  },
+  "notes": "Example ticket. All evidence, root cause, severity, and confidence are sourced from the validated final RCA — nothing is introduced beyond it."
+}

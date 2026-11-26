@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "workflow-state",
+  "title": "Workflow State (FSM)",
+  "description": "Explicit machine-readable workflow state owned by workflow/fsm.py. Agents read this to learn WHICH state they are in; they do not infer position from conversation history. This file is written only by the engine.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema",
+    "workflow_id",
+    "current_state",
+    "iteration",
+    "max_iterations",
+    "transition_count",
+    "history",
+    "agent_statuses",
+    "reliability",
+    "terminated"
+  ],
+  "properties": {
+    "schema": { "const": "workflow-state/v1" },
+    "workflow_id": { "type": "string", "minLength": 1 },
+    "current_state": {
+      "type": "string",
+      "enum": ["PLANNING", "CODING", "ANALYZING", "VERIFYING", "REPORTING", "RCA", "TICKET", "STOP", "DONE"]
+    },
+    "iteration": { "type": "integer", "minimum": 1 },
+    "max_iterations": { "type": "integer", "minimum": 1 },
+    "transition_count": { "type": "integer", "minimum": 0 },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["transition", "from", "to", "status", "iteration", "at"],
+        "properties": {
+          "transition": { "type": "integer" },
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "status": { "type": "string" },
+          "iteration": { "type": "integer" },
+          "agent": { "type": "string" },
+          "artifacts": { "type": "array" },
+          "at": { "type": "string" }
+        }
+      }
+    },
+    "agent_statuses": { "type": "object" },
+    "reliability": {
+      "type": "object",
+      "description": "Independent reliability dimensions. Overall PASS is a GATE requiring ALL dimensions = PASS, never an average of confidences.",
+      "required": [
+        "workflow_integrity",
+        "execution_integrity",
+        "evidence_completeness",
+        "analysis_reliability",
+        "contract_verification"
+      ],
+      "properties": {
+        "workflow_integrity":    { "type": "string", "enum": ["PASS", "FAIL", "UNKNOWN"] },
+        "execution_integrity":   { "type": "string", "enum": ["PASS", "FAIL", "UNKNOWN"] },
+        "evidence_completeness": { "type": "string", "enum": ["PASS", "FAIL", "UNKNOWN"] },
+        "analysis_reliability":  { "type": "string", "enum": ["PASS", "FAIL", "UNKNOWN"] },
+        "contract_verification": { "type": "string", "enum": ["PASS", "FAIL", "UNKNOWN"] }
+      }
+    },
+    "terminated": { "type": "boolean" },
+    "verdict": { "type": ["string", "null"] },
+    "created_at": { "type": "string" },
+    "updated_at": { "type": "string" }
+  }
+}

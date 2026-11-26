@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-analyzer-input-schema",
+  "title": "Test Analyzer Input",
+  "description": "Structural + semantic contract for everything the Test Analyzer must receive BEFORE it renders a verdict. The analyzer verdict is only as trustworthy as the log it reads, so the log is validated hard: test execution completed, the expected log exists, belongs to the correct node and current iteration, is readable, contains the required time window, the required test conditions were actually established, and traffic was actually running. The validator confirms the log on disk and cross-checks the coder output when available.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iteration",
+    "max_iterations",
+    "test_execution",
+    "log",
+    "test_conditions",
+    "traffic",
+    "log_validation"
+  ],
+  "properties": {
+    "iteration": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Current workflow iteration (attempt)."
+    },
+    "max_iterations": {
+      "type": "integer",
+      "minimum": 1
+    },
+
+    "log_profile": {
+      "type": "string",
+      "description": "Log-collection profile id from mission.env LOG_PROFILE (e.g. RCA_CALL_FLOW, THROUGHPUT_SHORT). RAC/call-flow profiles additionally require covers_attach; throughput profiles do not."
+    },
+
+    "legacy_profile_default_applied": {
+      "type": "boolean",
+      "description": "OPTIONAL audit flag. True only when the promoted plan LACKED evidence_profile (a pre-existing stored plan) and the generator applied the documented legacy registry default (RCA_CALL_FLOW). Freshly generated plans declare evidence_profile (enforced by the planner OUTPUT gate), so this is false for them."
+    },
+
+    "test_execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: test execution completed. The coder must have finished this iteration before the analyzer runs.",
+      "required": ["completed", "coder_output_path", "coder_status"],
+      "properties": {
+        "completed":         { "const": true },
+        "coder_output_path": { "type": "string", "minLength": 1, "description": "Path to results/test-coder-output.json for cross-checking." },
+        "coder_status":      { "type": "string", "enum": ["CONTINUE", "PASS", "STOP"] }
+      }
+    },
+
+    "log": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: expected log exists / correct node / correct iteration / readable / time window.",
+      "required": [
+        "path",
+        "exists",
+        "readable",
+        "non_empty",
+        "node_gnb_id",
+        "iteration",
+        "time_window"
+      ],
+      "properties": {
+        "path":        { "type": "string", "minLength": 1 },
+        "exists":      { "const": true },
+        "readable":    { "const": true },
+        "non_empty":   { "const": true },
+        "node_gnb_id": { "type": "string", "minLength": 1, "description": "gNB id the log belongs to; must match the mission NODE_GNB_ID." },
+        "iteration":   { "type": "integer", "minimum": 1, "description": "Iteration this log was collected for; must equal the current iteration." },
+        "time_window": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Required capture window: must cover RRC Setup / UE Context Setup through the traffic phase. For RAC/call-flow profiles it must additionally cover the attach (covers_attach).",
+          "required": ["start", "end", "covers_traffic"],
+          "properties": {
+            "start":          { "type": "string", "minLength": 1 },
+            "end":            { "type": "string", "minLength": 1 },
+            "covers_traffic": { "const": true },
+            "covers_attach":  { "type": "boolean", "description": "RAC/call-flow only: true when the trace was already running at the attach and the attach precedes traffic (so the attach/SCell decision is captured)." },
+            "first_attach_ts":  { "type": "string" },
+            "first_traffic_ts": { "type": "string" }
+          }
+        }
+      }
+    },
+
+    "test_conditions": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Section: required test conditions were actually established (barred SCell, connModeUeAllowedToBarredCellType=NONE, PCell/SCell power delta). Each must be confirmed established with the live value that established it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["condition", "established", "evidence"],
+        "properties": {
+          "condition":   { "type": "string", "minLength": 3 },
+          "established": { "const": true },
+          "evidence":    { "type": "string", "minLength": 3, "description": "Where/how the condition was confirmed (e.g., coder before/after state, moshell get output)." }
+        }
+      }
+    },
+
+    "traffic": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: traffic was actually running. A verdict about SCell usage during traffic is meaningless if no traffic ran.",
+      "required": ["ran", "type", "evidence"],
+      "properties": {
+        "ran":      { "const": true },
+        "type":     { "type": "string", "enum": ["DL_iperf3_reverse", "UL_iperf3", "DL_iperf3", "other"] },
+        "evidence": { "type": "string", "minLength": 3, "description": "iperf3 summary line / throughput observed / trace evidence that traffic flowed." }
+      }
+    },
+
+    "log_validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Aggregate flags, consistent with the detailed sections above.",
+      "required": [
+        "exists",
+        "readable",
+        "correct_node",
+        "correct_iteration",
+        "required_events_present"
+      ],
+      "properties": {
+        "exists":                  { "const": true },
+        "readable":                { "const": true },
+        "correct_node":            { "const": true },
+        "correct_iteration":       { "const": true },
+        "required_events_present": { "const": true, "description": "RRC Setup / UE Context Setup / SCell-config events required for the verdict are present in the log." },
+        "covers_attach":           { "type": "boolean", "description": "RAC/call-flow only: the trace covers the attach (present and gated only for non-throughput profiles)." }
+      }
+    },
+
+    "pm_throughput": {
+      "type": "object",
+      "description": "OPTIONAL, ADDITIVE per-carrier PM-sample throughput evidence block. Present ONLY when the mission collected per-carrier PM sample files under results/pm_samples/ (throughput missions); absent for non-throughput/legacy runs. Carries the Analyzer-INDEPENDENT per-carrier throughput recompute (via pm_throughput.py) that the analyzer uses as the quantitative evidence instead of any value the coder reported. Not structurally gated by the INPUT validator (the INPUT gate only confirms log/traffic/condition trustworthiness); the analyzer consumes it when forming the verdict."
+    }
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "status": "PASS",
+  "evidence_package": {
+    "evidence_package_id": "rca_ctx_001",
+    "iteration": 2,
+    "input_validation": { "status": "INPUT_VALID", "validator": "validate_test_rca_analyzer.py" },
+    "environment_state": { "source": "live_or_captured_execution_state" },
+    "evidence_refs": [
+      { "ref_id": "EV_001", "source": "LOG_TRACE_01_1517115_CGNB_PLDL15_RAC_TEST12_10.log", "location": "10:32:15/UeContextSetup", "category": "OBSERVED" },
+      { "ref_id": "EV_002", "source": "results/test-analyzer-output.json", "location": "claims[0]", "category": "CONFIRMED" },
+      { "ref_id": "EV_003", "source": "command_history_attempt_2.jsonl", "location": "seq=7", "category": "INFERRED" }
+    ]
+  },
+  "candidates": [
+    { "candidate_id": "rca_candidate_1", "generation": { "attempt": 1, "temperature": 0.7, "seed": "RCA_A", "status": "SUCCESS" }, "schema_valid": true, "perspective": "EVIDENCE_FIRST", "rca_path": "results/rca-quality/candidate_1.json" },
+    { "candidate_id": "rca_candidate_2", "generation": { "attempt": 1, "temperature": 0.7, "seed": "RCA_B", "status": "SUCCESS" }, "schema_valid": true, "perspective": "CONFIG_MO_SEQUENCE", "rca_path": "results/rca-quality/candidate_2.json" },
+    { "candidate_id": "rca_candidate_3", "generation": { "attempt": 1, "temperature": 0.7, "seed": "RCA_C", "status": "SUCCESS" }, "schema_valid": true, "perspective": "ALTERNATIVE_CONTRADICTION", "rca_path": "results/rca-quality/candidate_3.json" }
+  ],
+  "semantic_checks": [
+    {
+      "candidate_id": "rca_candidate_1",
+      "checker": "semantic_check_rca",
+      "status": "ACCEPTED",
+      "checks": [
+        { "check_id": "RCA_EVIDENCE_001", "category": "FAILURE_PATHWAY", "status": "PASS", "severity": "ERROR", "message": "Pathway consistent with cited execution evidence." },
+        { "check_id": "RCA_REF_001", "category": "EVIDENCE_REFERENCE", "status": "PASS", "severity": "ERROR", "message": "Each critical claim points to an existing evidence record." },
+        { "check_id": "RCA_CAT_001", "category": "EVIDENCE_CATEGORY", "status": "PASS", "severity": "ERROR", "message": "Inferred cause labeled INFERRED." },
+        { "check_id": "RCA_FIX_001", "category": "FIX_ALIGNMENT", "status": "PASS", "severity": "ERROR", "message": "Fix addresses the referenced hypothesis." }
+      ],
+      "failed_check_ids": [],
+      "blocking_failures": 0,
+      "warnings": []
+    },
+    {
+      "candidate_id": "rca_candidate_2",
+      "checker": "semantic_check_rca",
+      "status": "REJECTED",
+      "checks": [
+        { "check_id": "RCA_EVIDENCE_001", "category": "FAILURE_PATHWAY", "status": "PASS", "severity": "ERROR", "message": "Pathway plausible." },
+        { "check_id": "RCA_FIX_001", "category": "FIX_ALIGNMENT", "status": "FAIL", "severity": "ERROR", "message": "Fix changes an unrelated MO; does not address the selected root cause." }
+      ],
+      "failed_check_ids": ["RCA_FIX_001"],
+      "blocking_failures": 1,
+      "warnings": []
+    },
+    {
+      "candidate_id": "rca_candidate_3",
+      "checker": "semantic_check_rca",
+      "status": "ACCEPTED",
+      "checks": [
+        { "check_id": "RCA_EVIDENCE_001", "category": "FAILURE_PATHWAY", "status": "PASS", "severity": "ERROR", "message": "Pathway supported but weaker." },
+        { "check_id": "RCA_FIX_001", "category": "FIX_ALIGNMENT", "status": "PASS", "severity": "ERROR", "message": "Fix aligned, requires more live-state evidence." }
+      ],
+      "failed_check_ids": [],
+      "blocking_failures": 0,
+      "warnings": ["root cause remains INFERRED pending live-state confirmation"]
+    }
+  ],
+  "selection": {
+    "selected_candidate_id": "rca_candidate_1",
+    "scores": [
+      { "candidate_id": "rca_candidate_1", "eligible": true, "i_pathway": 3, "i_fix": 2, "i_evidence": 1, "total": 6 },
+      { "candidate_id": "rca_candidate_2", "eligible": false, "i_pathway": 0, "i_fix": 0, "i_evidence": 0, "total": 0 },
+      { "candidate_id": "rca_candidate_3", "eligible": true, "i_pathway": 0, "i_fix": 2, "i_evidence": 1, "total": 3 }
+    ],
+    "tie_break_reason": "candidate_1 highest eligible score (6 > 3)"
+  },
+  "critic": {
+    "critic_status": "COMPLETED",
+    "overall_assessment": "NEEDS_REVISION",
+    "critiques": [
+      { "critique_id": "RCA_CRIT_001", "severity": "WARNING", "category": "EVIDENCE_CERTAINTY", "description": "Root cause is inferred; keep confidence at MEDIUM until live-state confirmation.", "affected_hypothesis_id": "H1", "required_action": "Keep MEDIUM confidence; add post-apply smoke checks.", "resolvable": true }
+    ],
+    "blocking_issues": 0,
+    "non_blocking_issues": 1
+  },
+  "refinement": {
+    "performed": true,
+    "pass_number": 1,
+    "changed_fields": ["root_cause.confidence", "fix_suggestions[0].reason"],
+    "evidence_refs_added": [],
+    "evidence_refs_removed": [],
+    "unresolved_critiques": []
+  },
+  "final_quality": {
+    "final_guardrail_status": "PASS",
+    "blocking_failures": 0,
+    "warnings": ["root cause retained at MEDIUM confidence pending live-state confirmation"],
+    "fallback_used": false
+  }
+}

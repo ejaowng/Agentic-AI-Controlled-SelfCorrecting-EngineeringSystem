@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "health-score-schema",
+  "title": "Workflow Health Score (derived summary)",
+  "description": "The FINAL derived summary of workflow engineering confidence. It is intentionally SMALL and contains only the four normalized components, the weighted score, and interpretation context. It is NOT the audit record — metrics.json (metrics-schema.json) holds the raw/structured observability. Written once, deterministically, at Workflow Termination by validate_metrics.py --finalize from the already-populated metrics.json (never re-derived by an LLM). Health is a WORKFLOW-QUALITY indicator, NOT the feature PASS/FAIL verdict: a FAIL feature with reliable execution and strong evidence can have a HIGH health score, and a PASS observed with poor execution/evidence can have a LOW health score.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["workflow_id", "components", "score", "weights", "test_verdict", "interpretation", "computed_at"],
+  "properties": {
+    "workflow_id": { "type": "string", "minLength": 3 },
+    "formula_version": {
+      "type": ["string", "null"],
+      "enum": ["v4", "v5", null],
+      "description": "v4 (default) = 0.25*coverage + 0.35*execution_rate + 0.10*log_ok + 0.30*analyzer_confidence. v5 = 0.20*coverage + 0.25*execution_rate + 0.10*log_ok + 0.25*semantic_consistency + 0.20*evidence_adjusted_confidence. The v5 formula avoids double-counting: semantic_consistency and evidence_adjusted_confidence are independent inputs (evidence_adjusted_confidence is an OPERATIONAL adjustment, not empirical calibration)."
+    },
+    "components": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["coverage", "execution_rate", "log_ok", "analyzer_confidence"],
+      "properties": {
+        "coverage": { "type": "number", "minimum": 0, "maximum": 100, "description": "Did we test what we intended to test? (planner coverage, 0-100)." },
+        "execution_rate": { "type": "number", "minimum": 0, "maximum": 100, "description": "Did the generated test actually execute successfully? (0-100)." },
+        "log_ok": { "type": "number", "enum": [0, 100], "description": "Did we obtain the evidence required to judge the test? (0 or 100)." },
+        "analyzer_confidence": { "type": "number", "minimum": 0, "maximum": 100, "description": "How strong is the evidence supporting the observed result? (0-100). In v5 the confidence contribution to the score is evidence_adjusted_confidence; analyzer_confidence is retained for audit." },
+        "semantic_consistency": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "V5 only. Independent semantic-quality of the reasoning (semantic_eval.consistency_score). Missing/UNAVAILABLE => pessimistic 0." },
+        "evidence_adjusted_confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 100, "description": "V5 only. Operational adjusted confidence (semantic_adjusted_confidence*100, else analyzer_confidence). NOT statistical calibration." }
+      }
+    },
+    "weights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["coverage", "execution_rate", "log_ok", "analyzer_confidence"],
+      "description": "The weights actually applied. v4: coverage 0.25 / execution_rate 0.35 / log_ok 0.10 / analyzer_confidence 0.30. v5: coverage 0.20 / execution_rate 0.25 / log_ok 0.10 / semantic_consistency 0.25 / evidence_adjusted_confidence 0.20 (analyzer_confidence weight 0).",
+      "properties": {
+        "coverage": { "type": "number", "minimum": 0, "maximum": 1 },
+        "execution_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "log_ok": { "type": "number", "minimum": 0, "maximum": 1 },
+        "analyzer_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "semantic_consistency": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "evidence_adjusted_confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+      }
+    },
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Weighted workflow-quality indicator per formula_version. NOT the feature verdict."
+    },
+    "test_verdict": {
+      "type": ["string", "null"],
+      "enum": ["PASS", "FAIL", "INCONCLUSIVE", null],
+      "description": "Carried through from metrics.final_status.test_verdict so a reader never confuses the health score with the feature result."
+    },
+    "missing_metrics": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Copied from metrics.workflow.missing_metrics — components that fell back to a pessimistic default (0 / false)."
+    },
+    "interpretation": {
+      "type": "string",
+      "minLength": 3,
+      "description": "Plain-language reading of the score, e.g. 'The workflow completed with strong execution and evidence coverage.' Must not claim a high score means the feature passed."
+    },
+    "computed_at": { "type": "string", "minLength": 1 }
+  }
+}

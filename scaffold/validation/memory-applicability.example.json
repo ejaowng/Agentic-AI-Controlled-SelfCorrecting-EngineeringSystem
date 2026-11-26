@@ -1,0 +1,18 @@
+{
+  "consumer": "rca",
+  "assessments": [
+    {
+      "memory_id": "EP-2026-00981",
+      "applicability": "APPLICABLE",
+      "reason": "Same feature, same failure type (CONFIGURATION_ERROR), same MOs, and its validated resolution matches the current failure signature.",
+      "action": "Weigh historical validated resolution against current evidence; still validate against live state."
+    },
+    {
+      "memory_id": "EP-2026-00742",
+      "applicability": "CONTRADICTED",
+      "reason": "Current MO state differs from the state associated with the historical resolution (parameter X is already correct).",
+      "action": "Do not reuse historical fix."
+    }
+  ],
+  "computed_at": "2026-09-26T16:00:11-05:00"
+}

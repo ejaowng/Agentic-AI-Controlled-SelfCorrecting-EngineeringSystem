@@ -1,0 +1,79 @@
+
+
+1. On the remote laptop, open PowerShell as Administrator
+
+Check whether SSH Server is installed:
+
+Get-WindowsCapability -Online | Where-Object Name -like 'OpenSSH.Server*'
+
+If it shows State : NotPresent, install it:
+
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+
+2. Start the SSH service
+Start-Service sshd
+
+Set it to start automatically after reboot:
+
+Set-Service -Name sshd -StartupType Automatic
+
+Check the status:
+
+Get-Service sshd
+
+You should see something like:
+
+Status   Name   DisplayName
+------   ----   -----------
+Running  sshd   OpenSSH SSH Server
+3. Make sure Windows Firewall allows SSH
+
+Usually the OpenSSH installation creates the firewall rule automatically. Check:
+
+Get-NetFirewallRule -Name *ssh*
+
+If needed, create the rule manually:
+
+New-NetFirewallRule -Name sshd `
+    -DisplayName "OpenSSH Server (sshd)" `
+    -Enabled True `
+    -Direction Inbound `
+    -Protocol TCP `
+    -Action Allow `
+    -LocalPort 22
+4. Find the remote laptop's IP address
+ipconfig
+
+Look for something like:
+
+IPv4 Address. . . . . . . . . . : 192.168.1.125
+5. From your local computer, connect
+ssh username@192.168.1.125
+
+For example:
+
+ssh jiao@192.168.1.125
+
+The first time, you'll be asked to accept the host key:
+
+Are you sure you want to continue connecting (yes/no/[fingerprint])?
+
+Enter:
+
+yes
+
+Then enter the Windows password of the remote user.
+
+Quick setup
+
+If OpenSSH Server is already installed, you can simply run this as Administrator on the remote laptop:
+
+Start-Service sshd
+Set-Service -Name sshd -StartupType Automatic
+Get-Service sshd
+
+Then from your computer:
+
+ssh <WindowsUsername>@<RemoteLaptopIP>
+
+Important: If the laptop is remote over a different network (for example, your home PC → company laptop), 192.168.x.x usually won't be directly reachable. You may need a VPN, Tailscale, port forwarding, or another network path.

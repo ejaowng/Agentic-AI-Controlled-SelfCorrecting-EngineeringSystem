@@ -1,0 +1,347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "test-planner-output-schema",
+  "title": "Test Planner Output",
+  "description": "Strict structural contract for the Test Planner's structured output. The human-readable artifact remains test-plan.md, but the planner MUST also emit this object so it can be schema-validated. Semantic rules (step->expected result, MO->check-and-create, snapshot-vs-live, evidence coverage) are enforced by validate_test_planner.py in addition to this structural schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "test_plan_id",
+    "objective",
+    "preconditions",
+    "network_configuration",
+    "mo_dependencies",
+    "test_steps",
+    "expected_results",
+    "pass_criteria",
+    "failure_criteria",
+    "evidence_requirements",
+    "execution_constraints",
+    "source_references"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "CONTINUE",
+        "STOP"
+      ],
+      "description": "Planner outcome status as defined by the workflow. INPUT_INVALID cases must surface as STOP with reason in objective/notes."
+    },
+    "test_plan_id": {
+      "type": "string",
+      "pattern": "^[A-Z0-9_]+$",
+      "minLength": 5
+    },
+    "evidence_profile": {
+      "type": "string",
+      "pattern": "^[A-Z0-9_]+$",
+      "minLength": 3,
+      "description": "OPTIONAL. The code-owned evidence-profile id (evidence-profiles.json) that governs the analyzer input-scanner patterns and trace-modality requirements (e.g. requires_attach_capture). This schema deliberately does NOT enumerate the valid ids — the SINGLE authoritative validation path is the registry (evidence_profiles.get_profile), so ids live in exactly one place. An omitted field defaults to the registry default (RCA_CALL_FLOW), preserving legacy attach-required behaviour. An id unknown to the registry fails closed in the analyzer-input generator."
+    },
+    "objective": {
+      "type": "string",
+      "minLength": 10
+    },
+    "preconditions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 3
+      }
+    },
+    "network_configuration": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item",
+          "value",
+          "source",
+          "reference_only"
+        ],
+        "properties": {
+          "item": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "snapshot",
+              "live_check",
+              "MOBasic",
+              "feature_doc",
+              "context"
+            ]
+          },
+          "reference_only": {
+            "type": "boolean",
+            "description": "true if the value comes from a snapshot; such values MUST be confirmed by a live_check step."
+          }
+        }
+      }
+    },
+    "mo_dependencies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mo_name",
+          "attribute",
+          "check_and_create_step_id"
+        ],
+        "properties": {
+          "mo_name": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]*(=[^,\\s][^,]*)?(,[A-Za-z][A-Za-z0-9]*(=[^,\\s][^,]*)?)*$"
+          },
+          "attribute": {
+            "type": "string",
+            "minLength": 1
+          },
+          "check_and_create_step_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Must reference an existing test_steps[].step_id that checks-and-creates/sets this MO."
+          }
+        }
+      }
+    },
+    "test_steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "step_id",
+          "action",
+          "expected_result",
+          "evidence"
+        ],
+        "properties": {
+          "step_id": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)*$"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "minLength": 3
+          },
+          "expected_result": {
+            "type": "string",
+            "minLength": 3
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 3
+          },
+          "mo_ref": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "expected_results": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 3
+      }
+    },
+    "pass_criteria": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "criterion",
+          "evidence_source"
+        ],
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "minLength": 3
+          },
+          "evidence_source": {
+            "type": "string",
+            "minLength": 3
+          }
+        }
+      }
+    },
+    "failure_criteria": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "criterion",
+          "evidence_source"
+        ],
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "minLength": 3
+          },
+          "evidence_source": {
+            "type": "string",
+            "minLength": 3
+          }
+        }
+      }
+    },
+    "evidence_requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "evidence",
+          "type"
+        ],
+        "properties": {
+          "evidence": {
+            "type": "string",
+            "minLength": 3
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "UE_context",
+              "PM_event",
+              "trace",
+              "counter",
+              "log"
+            ]
+          }
+        }
+      }
+    },
+    "execution_constraints": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 3
+      }
+    },
+    "source_references": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "kind"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "feature_doc",
+              "constraints",
+              "context",
+              "knowledge",
+              "snapshot"
+            ]
+          }
+        }
+      }
+    },
+    "rollback_steps": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 3
+      }
+    },
+    "covered_obligations": {
+      "type": "array",
+      "description": "OBLIGATION-LEVEL coverage links (V1 Option B). One entry per approved obligation the plan covers, mapping an obligation_id from feature-requirements.json to the concrete plan element(s) that exercise it. REQUIRED (for every in-scope CRITICAL obligation) only when the inventory is in OBLIGATIONS mode; ignored in LEGACY mode. covered_by[] entries reference EXISTING plan elements by either a test_steps[].step_id, or a criterion reference of the form 'pass_criteria[<index>]' / 'failure_criteria[<index>]' (0-based). validate_test_planner.py verifies every obligation_id exists, every covered_by reference resolves against the CURRENT plan (step id present, or index in range), there are no duplicate links, and every mandatory obligation is linked. Deterministic ID linkage is NOT a claim of semantic completeness — the independent semantic evaluator still assesses whether the claimed coverage is meaningful.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["obligation_id", "covered_by"],
+        "properties": {
+          "obligation_id": {
+            "type": "string",
+            "pattern": "^REQ-[0-9]{3,}-[a-z]$",
+            "description": "An obligation_id declared in feature-requirements.json."
+          },
+          "covered_by": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Concrete plan element references: a test_steps[].step_id, or 'pass_criteria[<i>]' / 'failure_criteria[<i>]' (0-based index into the CURRENT plan).",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "memory_considerations": {
+      "type": "array",
+      "description": "FEATURE-INDEPENDENT memory-attention support. One entry per Top-20 episodic memory the agent was given (results/memory/<consumer>-retrieved.json selected[]). Each retrieved lesson must be acknowledged: applied (applicable=true with application + reflected_in) or dismissed (applicable=false with a reason). The deterministic memory-attention gate requires an entry for every selected id; it is inert when memory is unavailable or nothing was selected.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "memory_id",
+          "applicable"
+        ],
+        "properties": {
+          "memory_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "A selected memory id from <consumer>-retrieved.json."
+          },
+          "applicable": {
+            "type": "boolean",
+            "description": "Whether this lesson applies to this mission."
+          },
+          "application": {
+            "type": "string",
+            "description": "Required when applicable=true: how the lesson was applied."
+          },
+          "reflected_in": {
+            "type": "string",
+            "description": "Required when applicable=true: where in this output it shows up (field/step/criterion)."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Required when applicable=false: why the lesson was dismissed (a constraint/REJECTED_FIX lesson needs a substantive reason citing new differentiating evidence)."
+          }
+        }
+      }
+    }
+  }
+}

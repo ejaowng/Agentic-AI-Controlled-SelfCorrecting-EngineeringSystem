@@ -1,0 +1,45 @@
+
+te e all Ft_X2AP_ASN
+te e all Ft_RRC_ASN
+te e all Ft_S1AP_ASN
+te e all Ft_X2_COMMON_SIGNALING
+te e all NAS_MSG_TRANSFER
+te e all Ft_NR_LEG_RELEASE
+te e all Ft_ENDC_SETUP
+te e all Ft_ENDC_RELEASE
+te e all Ft_ENDC
+te e all Ft_ENDC_X2AP_SETUP
+te e all Ft_ENDC_X2AP_RELEASE
+te e all Ft_ENDC_X2_COMMON_SIGNALING
+te e all Ft_SGNB_CHANGE
+te e all Ft_ERAB_RELEASE
+te e all Ft_RRC_CONN_SETUP
+te e all Ft_ERAB_SETUP
+te e all Ft_S1_X2_ENB_ID
+te e all Ft_INCOMING_HANDOVER
+te e all Ft_OUTGOING_HANDOVER
+te e all Ft_ERAB_SETUP
+te e all Ft_ERAB_RELEASE
+te e all Ft_CARRIER_AGGREGATION
+te e all Ft_CA_DECISION
+te e all Ft_CONN_COORD
+te e all uehNwIfCTermC
+te e all uehBearerBl_CtxtSwU
+te e all uehBearerBl_HandlingSwU
+te e all uehRrcSigBl_CtxtSwU
+te e all uehUeBl_SCellEvalSwU
+te e all Ft_NR_RRC_ASN
+te e all Ft_INITIAL_CTXT_SETUP
+te e all Ft_INITIAL_CTXT_SETUP
+te e all Ft_CLEANUP_OF_HANGING_UES
+te e all Ft_INACTIVITY_SUPERVISION
+te e all Ft_LTE_EXCEPTION
+te e all Ft_RLC_FAILURE
+te e all Ft_PDCCH_UL_SYNC_FAILURE
+/lrat/ue enable -allcell -allUe -timeout 0
+
+ue enable -allcell -allUe -timeout 0
+ 
+mon all
+l $moncommand > LOG_TRACE_01_$nodename_RAC_TEST10_2.log &
+

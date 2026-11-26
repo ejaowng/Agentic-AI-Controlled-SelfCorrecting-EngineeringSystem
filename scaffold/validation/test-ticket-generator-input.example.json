@@ -1,0 +1,16 @@
+{
+  "rca_output": {
+    "path": "results/test-rca-analyzer-output.final.example.json",
+    "exists": true,
+    "readable": true,
+    "status": "STOP",
+    "rca_validated": true
+  },
+  "requirements": {
+    "root_cause_present": true,
+    "evidence_present": true,
+    "impact_present": true,
+    "reproduction_present": true,
+    "fix_suggestion_present_if_applicable": true
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "status": "APPROVE",
+  "deviation_id": "DEV-001",
+  "iteration": 1,
+  "sequence": 7,
+  "created_at": null,
+  "checks": {
+    "eligibility": { "status": "PASS", "failure_classification": "PARAMETER_APPLICATION_FAILURE", "detail": "PARAMETER_APPLICATION_FAILURE is deviation-eligible." },
+    "evidence_sufficiency": { "status": "PASS", "missing_evidence": [], "detail": "command_response + current/expected MO state all present." },
+    "objective_preservation": { "status": "PASS", "violations": [], "route_to": null, "detail": "Objective, milestones, pass/fail criteria and required evidence unchanged." },
+    "scope": { "status": "PASS", "scope": "LOCAL", "steps_affected": 1, "max_steps_affected": 1, "route_to": null, "detail": "LOCAL parameter-value change confined to STEP-04." },
+    "mutation_limits": { "status": "PASS", "deviations_this_attempt": 0, "max_deviations_per_attempt": 2, "deviations_this_step": 0, "max_deviations_per_step": 1, "parameter_changes": 1, "max_parameter_changes_per_deviation": 3, "detail": "Within every orchestrator-owned cap." },
+    "oscillation": { "status": "PASS", "oscillation_count": 0, "threshold": 1, "history": ["configuredMaxTxPower=200"], "detail": "No A->B->A toggle for this parameter." }
+  },
+  "decision": { "status": "APPROVE", "route_to": "EXECUTE", "rejection_reason": null },
+  "notes": "APPROVE => commit a new active_plan.json revision, re-check Plan Integrity, then execute through C1->C2(security)->C3->Executor. APPROVED means 'allowed to be tried', not 'proven correct'."
+}

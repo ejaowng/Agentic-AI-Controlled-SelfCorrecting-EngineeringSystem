@@ -1,0 +1,25 @@
+{
+  "name": "test-coder",
+  "description": "Automation Engineer — writes executable test scripts from test plans",
+  "model": "sonnet",
+  "prompt": "file://prompts/test-coder.md",
+  "tools": ["fs_read", "fs_write", "execute_bash", "grep", "glob", "code"],
+  "allowedTools": ["fs_read", "grep", "glob", "execute_bash"],
+  "resources": [
+    "skill://.kiro/skills/**/SKILL.md"
+  ],
+  "hooks": {
+    "agentSpawn": [
+      {
+        "command": "bash .kiro/hooks/inject-mission-context.sh",
+        "timeout_ms": 5000
+      },
+      {
+        "command": "bash .kiro/hooks/inject-memory.sh",
+        "timeout_ms": 3000
+      }
+    ]
+  },
+  "keyboardShortcut": "ctrl+2",
+  "welcomeMessage": "Test Coder ready. Point me to a test-plan.md to implement step-by-step."
+}

@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fix-validator-input-schema",
+  "title": "Fix Validator Input",
+  "description": "Structural + semantic contract for everything the deterministic Fix Validator must receive BEFORE it authorizes an RCA-proposed fix to enter the retry loop. The Fix Validator is a DETERMINISTIC gate (no LLM): it decides whether a proposed change is SAFE to apply, not whether the RCA was correct. It therefore needs: the RCA output that proposed the fix (status=CONTINUE with fix_suggestions), the IMMUTABLE original test plan (drift baseline), the previous iteration plan (oscillation baseline), the current/proposed test plan, the live environment state captured by the coder, and the orchestrator-owned safety limits. The Fix Validator NEVER fabricates plans, changes, or limits; it only checks what already exists on disk.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iteration",
+    "max_iterations",
+    "fix_suggestion",
+    "original_test_plan",
+    "current_test_plan",
+    "limits",
+    "environment_state"
+  ],
+  "properties": {
+    "iteration": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Current workflow iteration (attempt) the fix would be applied in. Must be > 1 (a fix can only exist after a prior failed iteration)."
+    },
+    "max_iterations": {
+      "type": "integer",
+      "minimum": 1
+    },
+
+    "fix_suggestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: the RCA output that proposed the fix. Must exist on disk, carry status=CONTINUE and at least one fix_suggestions[] entry that references the failure or a hypothesis id.",
+      "required": ["source", "from_iteration"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1, "description": "Path to results/test-rca-analyzer-output.json that proposed the fix." },
+        "from_iteration": { "type": "integer", "minimum": 1, "description": "Iteration the RCA output belongs to; typically iteration-1." }
+      }
+    },
+
+    "original_test_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: the IMMUTABLE baseline snapshot taken right after the planner output gate passed. Change-Delta (Check 1) is measured against THIS, never against the previous iteration, so the retry loop cannot slowly drift away from the original engineering intent.",
+      "required": ["path", "exists"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "Path to original_test_plan.json (structured, immutable). The .md sibling is human-readable only." },
+        "exists": { "const": true }
+      }
+    },
+
+    "previous_iteration_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: the plan the immediately preceding iteration actually executed. Oscillation (Check 2) compares the proposed plan against this. Optional only when iteration=2 has no prior distinct snapshot; when present it must exist on disk.",
+      "required": ["path", "exists"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "Path to previous_iteration_plan_{iteration-1}.json." },
+        "exists": { "const": true }
+      }
+    },
+
+    "current_test_plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: the proposed plan the Test Coder WOULD apply this iteration if approved (results/test-plan.json after the RCA fix was folded in). This is what the Fix Validator inspects.",
+      "required": ["path", "exists"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "Path to results/test-plan.json (proposed plan for this iteration)." },
+        "exists": { "const": true }
+      }
+    },
+
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: orchestrator-owned safety limits. These are workflow constants, NOT AI-generated values. The Fix Validator reads them; it must not widen them.",
+      "required": ["max_allowed_param_changes", "oscillation_threshold"],
+      "properties": {
+        "max_allowed_param_changes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Maximum number of distinct (MO, parameter) changes allowed between original_test_plan and current_test_plan (Change-Delta bound)."
+        },
+        "oscillation_threshold": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Maximum allowed back-and-forth toggle count for the same (MO, parameter) across consecutive iterations before rejection."
+        }
+      }
+    },
+
+    "environment_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Section: live/coder-captured environment state used for the Static MO Rule check. MUST be live (never a snapshot).",
+      "required": ["source", "path"],
+      "properties": {
+        "source": { "type": "string", "enum": ["live", "coder"], "description": "Origin of the state. 'snapshot' is forbidden — snapshots are never live truth." },
+        "path": { "type": "string", "minLength": 1, "description": "Path to results/test-coder-output.json (or live-state capture) carrying before/after MO values." }
+      }
+    }
+  }
+}
